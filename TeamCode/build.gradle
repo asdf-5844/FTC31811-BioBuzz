@@ -38,4 +38,6 @@ android {
 
 dependencies {
     implementation project(':FtcRobotController')
+    implementation 'com.skeletonarmyftc.marrow:core:1.2.5'
+
 }
