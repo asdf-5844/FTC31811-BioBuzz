@@ -11,7 +11,8 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import static com.pedropathing.api.Paths.*;
 
 @Autonomous(name = "Drive Forward 1 Foot", group = "Test")
-public class driveforward extends OpMode {
+public class
+driveforward extends OpMode {
 
     private Follower follower;
     private Path forwardPath;
