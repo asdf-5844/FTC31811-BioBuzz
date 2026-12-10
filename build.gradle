@@ -8,14 +8,19 @@ buildscript {
     repositories {
         mavenCentral()
         google()
+        gradlePluginPortal()
+        // Dairy releases repository
+        maven { url = 'https://repo.dairy.foundation/releases/' }
     }
 }
 
 plugins {
-    // Note for FTC Teams: Do not modify this yourself.
-    id 'com.android.application' version '8.13.2' apply false
-    id 'com.android.library' version '8.13.2' apply false
+    // you should already have this line
+    id("dev.frozenmilk.teamcode") version "12.0.0-1.2.2"
+    // add this line
+    id("dev.frozenmilk.sinister.sloth.load") version "0.3.2"
 }
+
 
 // This is now required because aapt2 has to be downloaded from the
 // google() repository beginning with version 3.2 of the Android Gradle Plugin
@@ -25,7 +30,6 @@ allprojects {
         google()
     }
 }
-
 repositories {
     mavenCentral()
 }
