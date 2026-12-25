@@ -4,7 +4,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-public class Drivetrain {
+public class Drivetrain extends DriveSubsystem {
 
     private final DcMotorEx frontLeft;
     private final DcMotorEx frontRight;
@@ -37,6 +37,7 @@ public class Drivetrain {
         backRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
     }
     public void drive(double forward, double strafe, double rotate) {
+        useManualControl();
         // the denominator is the largest motor power (absolute value) or 1
         double denominator = Math.max(Math.abs(forward) + Math.abs(strafe) + Math.abs(rotate), 1);
 
@@ -51,7 +52,8 @@ public class Drivetrain {
         backLeft.setPower(backLeftPower * driveSpeedMultiplier);
         backRight.setPower(backRightPower * driveSpeedMultiplier);
     }
-    public void stop() {
+    @Override
+    protected void stopMotors() {
         frontLeft.setPower(0);
         frontRight.setPower(0);
         backLeft.setPower(0);

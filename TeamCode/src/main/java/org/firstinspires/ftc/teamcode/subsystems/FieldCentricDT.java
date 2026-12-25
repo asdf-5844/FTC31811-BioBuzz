@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.hardware.IMU;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
-public class FieldCentricDT {
+public class FieldCentricDT extends DriveSubsystem {
 
     private final DcMotor frontLeftDrive;
     private final DcMotor frontRightDrive;
@@ -66,6 +66,7 @@ public class FieldCentricDT {
     }
 
     public void driveRobotRelative(double forward, double right, double rotate) {
+        useManualControl();
 
         double frontLeftPower = forward + right + rotate;
         double frontRightPower = forward - right - rotate;
@@ -95,6 +96,14 @@ public class FieldCentricDT {
         backRightDrive.setPower(
                 driveSpeedMultiplier * backRightPower / maxPower
         );
+    }
+
+    @Override
+    protected void stopMotors() {
+        frontLeftDrive.setPower(0);
+        frontRightDrive.setPower(0);
+        backLeftDrive.setPower(0);
+        backRightDrive.setPower(0);
     }
 
     public void setDriveSpeedMultiplier(double multiplier) {

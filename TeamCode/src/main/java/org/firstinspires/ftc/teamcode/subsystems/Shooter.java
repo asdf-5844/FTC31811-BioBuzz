@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -8,18 +9,18 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
-public class Shooter {
+public class Shooter extends SubsystemBase {
     public enum ShooterState {
         IDLE, SPINNING_UP, READY, FEEDING
     }
     private ShooterState state = ShooterState.IDLE;
+
     private final DcMotorEx flywheelMotorLeft;
     private final DcMotorEx flywheelMotorRight;
-    private final Servo hoodServo;
     public final Servo gate;
     private final RGB stateLight;
-    private final ElapsedTime feedTimer = new ElapsedTime();
 
+    private final ElapsedTime feedTimer = new ElapsedTime();
 
     private double targetVelocity = 0;
     private double velocityTolerance = 50;
@@ -35,32 +36,39 @@ public class Shooter {
 
     public Shooter(HardwareMap hardwareMap) {
         flywheelMotorLeft = hardwareMap.get(DcMotorEx.class, "flywheelLeft");
+
         flywheelMotorRight = hardwareMap.get(DcMotorEx.class, "flywheelRight");
-        hoodServo = hardwareMap.get(Servo.class, "hood");
-        hoodServo.setDirection(Servo.Direction.REVERSE);
 
         gate = hardwareMap.get(Servo.class, "gate");
-        Servo rgbServo = hardwareMap.get(Servo.class, "rgb2");
+
+        stateLight = new RGB(hardwareMap.get(Servo.class, "rgb2"));
 
         flywheelMotorLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         flywheelMotorRight.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
 
         flywheelMotorLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flywheelMotorRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
         flywheelMotorLeft.setDirection(DcMotorSimple.Direction.REVERSE);
         flywheelMotorRight.setDirection(DcMotorSimple.Direction.FORWARD);
 
+        flywheelMotorLeft.setPower(0);
+        flywheelMotorRight.setPower(0);
+
         gate.setPosition(gateClosed);
-        stateLight = new RGB(rgbServo);
     }
 
     private void updateFlywheelController() {
-        double currentVelocity = Math.abs(flywheelMotorLeft.getVelocity());
+        if (targetVelocity <= 0) {
+            flywheelMotorLeft.setPower(0);
+            flywheelMotorRight.setPower(0);
+            return;
+        }
+
+        double currentVelocity = getLeftVelocity();
         double error = targetVelocity - currentVelocity;
 
-        double output = kS * Math.signum(targetVelocity)
-                + kV * targetVelocity
-                + kP * error;
+        double output = kS + kV * targetVelocity + kP * error;
 
         output = Range.clip(output, 0.0, 1.0);
 
@@ -68,27 +76,42 @@ public class Shooter {
         flywheelMotorRight.setPower(output);
     }
 
-
-    public void setTargetVelocity(double targetVelocity) {
-        this.targetVelocity = targetVelocity;
+    public void setTargetVelocity(double velocity) {
+        targetVelocity = Math.max(0, velocity);
     }
 
     public void requestSpinUp(double velocity) {
-        targetVelocity = velocity;
-        state = ShooterState.SPINNING_UP;
+        setTargetVelocity(velocity);
+
+        if (state == ShooterState.IDLE || (state == ShooterState.READY && !atSpeed())) {
+            state = ShooterState.SPINNING_UP;
+        }
     }
+
+    /** Immediately stop the flywheels and close the gate, even on interruption. */
     public void requestStop() {
         state = ShooterState.IDLE;
+        flywheelMotorLeft.setPower(0);
+        flywheelMotorRight.setPower(0);
+        gate.setPosition(gateClosed);
     }
+
     public void requestFeed() {
-        if (state == ShooterState.READY) {
+        if (state == ShooterState.READY && atSpeed()) {
             gate.setPosition(gateOpen);
             feedTimer.reset();
             state = ShooterState.FEEDING;
         }
     }
+
+    @Override
+    public void periodic() {
+        update();
+    }
+
     public void update() {
         switch (state) {
+
             case IDLE:
                 flywheelMotorLeft.setPower(0);
                 flywheelMotorRight.setPower(0);
@@ -111,7 +134,6 @@ public class Shooter {
                 gate.setPosition(gateClosed);
                 stateLight.green();
 
-                // if speed drops, go back to spinning up
                 if (!atSpeed()) {
                     state = ShooterState.SPINNING_UP;
                 }
@@ -119,7 +141,6 @@ public class Shooter {
 
             case FEEDING:
                 updateFlywheelController();
-                gate.setPosition(gateOpen);
                 stateLight.orange();
 
                 if (feedTimer.seconds() >= feedTime) {
@@ -130,17 +151,15 @@ public class Shooter {
                     } else {
                         state = ShooterState.SPINNING_UP;
                     }
+                } else {
+                    gate.setPosition(gateOpen);
                 }
                 break;
         }
     }
 
-    public boolean shouldRunTransfer() {
-        return state == ShooterState.FEEDING && feedTimer.seconds() >= gateOpenDelay;
-    }
-
     public boolean atSpeed() {
-        return Math.abs(targetVelocity - getLeftVelocity()) <= velocityTolerance;
+        return targetVelocity > 0 && Math.abs(targetVelocity - getLeftVelocity()) <= velocityTolerance;
     }
 
     public double getLeftVelocity() {
@@ -156,28 +175,14 @@ public class Shooter {
     }
 
     public double getFlywheelSpeed(double distance) {
+        // TODO: Recalibrate for fixed hood
         return 7.07817 * distance + 928.14484;
-
-    }
-
-    public double getHoodAngle(double distance) {
-        return 0.000000505355  * distance * distance * distance
-                - 0.000154644  * distance * distance
-                + 0.0161674  * distance
-                - 0.127576;
     }
 
     public void aimForDistance(double distance) {
-
         double velocity = getFlywheelSpeed(distance);
-        double hoodPos = getHoodAngle(distance);
-
-        // clamp between 1200 and 2000
-        velocity = Math.max(1200, Math.min(2000, velocity));
-        // clamp between 0.33 and 0.47
-        hoodPos = Math.max(0.33, Math.min(0.47, hoodPos));
+        velocity = Range.clip(velocity, 1200, 2000);
 
         setTargetVelocity(velocity);
-        hoodServo.setPosition(hoodPos);
     }
 }

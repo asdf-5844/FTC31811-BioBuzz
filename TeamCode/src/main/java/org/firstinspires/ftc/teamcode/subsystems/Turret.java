@@ -1,12 +1,12 @@
-
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.util.GlobalConstants;
 
-public class Turret {
+public class Turret extends SubsystemBase {
 
     private final Servo turret1;
     private final Servo turret2;
@@ -16,8 +16,8 @@ public class Turret {
     public static final double GOAL_X = GlobalConstants.GOAL_X;
     public static final double GOAL_Y = GlobalConstants.GOAL_Y;
 
-    private static final double MIN_ANGLE = -120;
-    private static final double MAX_ANGLE = 140;
+    public static final double MIN_ANGLE = -120;
+    public static final double MAX_ANGLE = 140;
 
     // Full positional servo rotation
     private static final double SERVO_RANGE = 350.0;
