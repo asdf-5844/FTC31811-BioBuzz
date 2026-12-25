@@ -43,7 +43,9 @@ public class Turret extends SubsystemBase {
     }
 
     public void setTargetAngle(double angle) {
-
+        if (!Double.isFinite(angle)) {
+            return;
+        }
         angle = normalizeDegrees(angle);
 
         // Limit turret rotation
@@ -76,6 +78,7 @@ public class Turret extends SubsystemBase {
     }
 
     public double normalizeDegrees(double angle) {
+        angle = angle % 360.0;
 
         while (angle > 180) {
             angle -= 360;

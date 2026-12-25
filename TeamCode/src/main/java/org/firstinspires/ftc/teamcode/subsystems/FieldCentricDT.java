@@ -4,10 +4,11 @@ import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.seattlesolvers.solverslib.command.SubsystemBase;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
-public class FieldCentricDT extends DriveSubsystem {
+public class FieldCentricDT extends SubsystemBase  {
 
     private final DcMotor frontLeftDrive;
     private final DcMotor frontRightDrive;
@@ -66,8 +67,6 @@ public class FieldCentricDT extends DriveSubsystem {
     }
 
     public void driveRobotRelative(double forward, double right, double rotate) {
-        useManualControl();
-
         double frontLeftPower = forward + right + rotate;
         double frontRightPower = forward - right - rotate;
         double backRightPower = forward + right - rotate;
@@ -98,8 +97,7 @@ public class FieldCentricDT extends DriveSubsystem {
         );
     }
 
-    @Override
-    protected void stopMotors() {
+    public void stop() {
         frontLeftDrive.setPower(0);
         frontRightDrive.setPower(0);
         backLeftDrive.setPower(0);

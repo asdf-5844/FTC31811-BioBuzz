@@ -17,19 +17,19 @@ public class Intake extends SubsystemBase {
     public static double BACK_RAIL_OPEN = 0.20, BACK_RAIL_ENGAGED = 0.80;
     public static double PIVOT_UP = 1.0, PIVOT_RECEIVING = 0.80, PIVOT_DOWN = 0.20;
     public static double RAMP_UP = 0.80, RAMP_DOWN = 0.20;
-    public static long RAIL_CLOSE_MS = 350;
-    public static double INTAKE_POWER = 1.0, REVERSE_POWER = 0.5;
+    public static long RAIL_CLOSE_MS = 350; // !
+    public static double INTAKE_POWER = 1.0, REVERSE_POWER = 0.6;
 
     private final DcMotorEx frontIntake, backIntake;
     private final Servo frontRails, backRails, intakePivot, flowerRamp;
     private final RGB ballLight;
 
-    private Side route; // null until the first side is chosen
+    private Side route = Side.FRONT;
     private boolean waitingForRails;
     private long railsClosedAt;
     private Pivot pivot = Pivot.UP;
     private boolean previousA, previousX, previousY;
-    private double frontPower, backPower;
+    private double frontPower = 0.0, backPower = 0.0;
 
     public Intake(HardwareMap hardwareMap) {
         frontIntake = hardwareMap.get(DcMotorEx.class, "frontIntake");
@@ -51,7 +51,7 @@ public class Intake extends SubsystemBase {
 
     private void setupMotor(DcMotorEx motor) {
         motor.setPower(0);
-        motor.setDirection(DcMotor.Direction.FORWARD);
+        motor.setDirection(DcMotor.Direction.REVERSE);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
     }
@@ -70,20 +70,18 @@ public class Intake extends SubsystemBase {
         } else {
             back = 0;
         }
-
         if (pad.left_trigger > 0.5)
             front = -REVERSE_POWER;
-
         if (pad.right_trigger > 0.5)
             back = -REVERSE_POWER;
-
         if (pad.b) {
             stop();
         } else {
             setMotors(front, back);
         }
-
-        if (pad.x && !previousX) cycleRails();
+        if (pad.x && !previousX) {
+            cycleRails();
+        }
         previousX = pad.x;
 
         if (pad.dpad_up) {
@@ -106,7 +104,7 @@ public class Intake extends SubsystemBase {
             case UP:
                 pivot = Pivot.RECEIVING;
                 intakePivot.setPosition(PIVOT_RECEIVING);
-                break;
+                break; // exit the switch statement after every button click
             case RECEIVING:
                 pivot = Pivot.DOWN;
                 intakePivot.setPosition(PIVOT_DOWN);
@@ -117,19 +115,24 @@ public class Intake extends SubsystemBase {
                 break;
         }
     }
-
+    // setMotors(frontPower, backPower)
+    public void intakeBoth() {
+        setMotors(INTAKE_POWER, INTAKE_POWER);
+    }
+    public void syncButtons(Gamepad pad) {
+        previousX = pad.x;
+        previousA = pad.a;
+        previousY = pad.y;
+    }
     public void intakeFront() {
         setMotors(INTAKE_POWER, backPower);
     }
-
     public void intakeBack() {
         setMotors(frontPower, INTAKE_POWER);
     }
-
     public void reverseFront() {
         setMotors(-REVERSE_POWER, backPower);
     }
-
     public void reverseBack() {
         setMotors(frontPower, -REVERSE_POWER);
     }
@@ -144,10 +147,8 @@ public class Intake extends SubsystemBase {
         }
         frontIntake.setPower(front);
         backIntake.setPower(back);
-
         frontPower = front;
         backPower = back;
-
         motorStartedAt = System.nanoTime();
         resetSamples();
     }
@@ -161,7 +162,6 @@ public class Intake extends SubsystemBase {
             if (route != Side.FRONT)
                 backRails.setPosition(BACK_RAIL_ENGAGED);
         }
-
         // Cycle through configurations
         if (route == Side.FRONT)
             route = Side.BACK;
@@ -200,9 +200,15 @@ public class Intake extends SubsystemBase {
     private int candidate = -1, estimatedBallCount = -1, lastLightColor = 0;
     private boolean estimateLive;
 
-    public double getFrontCurrent() { return frontIntake.getCurrent(CurrentUnit.AMPS); }
-    public double getBackCurrent() { return backIntake.getCurrent(CurrentUnit.AMPS); }
-    public double getCurrent() { return getFrontCurrent() + getBackCurrent(); }
+    public double getFrontCurrent() {
+        return frontIntake.getCurrent(CurrentUnit.AMPS);
+    }
+    public double getBackCurrent() {
+        return backIntake.getCurrent(CurrentUnit.AMPS);
+    }
+    public double getCurrent() {
+        return getFrontCurrent() + getBackCurrent();
+    }
 
     private void updatePossessionEstimate() {
         // Ignore startup spikes and reverse. Keep the last count when stopped.
@@ -267,23 +273,51 @@ public class Intake extends SubsystemBase {
 
     public void updateLight() {
         int color = estimatedBallCount;
-        if (color == 3 && (System.nanoTime() / 250_000_000L) % 2 != 0) color = 0;
-        if (color == lastLightColor) return;
+        if (color == 3 && (System.nanoTime() / 250_000_000L) % 2 != 0) {
+            color = 0;
+        }
+        if (color == lastLightColor) {
+            return;
+        }
         switch (color) {
-            case 1: ballLight.orange(); break;
-            case 2: ballLight.yellow(); break;
-            case 3: case 4: ballLight.green(); break;
-            default: ballLight.off();
+            case 1:
+                ballLight.orange();
+                break;
+            case 2:
+                ballLight.yellow();
+                break;
+            case 3:
+            case 4:
+                ballLight.green();
+                break;
+            default:
+                ballLight.off();
         }
         lastLightColor = color;
     }
 
-    public int getBallCount() { return estimatedBallCount; }
-    public boolean isEstimateLive() { return estimateLive; }
-    public double getFilteredCurrent() { return filteredCurrent; }
-    public Side getConfiguredSide() { return waitingForRails ? null : route; }
-    public Pivot getPivot() { return pivot; }
-    public double getRampPosition() { return flowerRamp.getPosition(); }
+    public int getBallCount() {
+        return estimatedBallCount;
+    }
+    public boolean isEstimateLive() {
+        return estimateLive;
+    }
+    public double getFilteredCurrent() {
+        return filteredCurrent;
+    }
+    public Side getConfiguredSide() {
+        if (waitingForRails) {
+            return null;
+        } else {
+            return route;
+        }
+    }
+    public Pivot getPivot() {
+        return pivot;
+    }
+    public double getRampPosition() {
+        return flowerRamp.getPosition();
+    }
 
     private static long elapsedMs(long start) {
         return (System.nanoTime() - start) / 1_000_000L;

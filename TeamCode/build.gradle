@@ -48,5 +48,5 @@ dependencies {
     // sloth
     implementation("dev.frozenmilk.sinister:Sloth:0.3.2")
     // ftc dash
-    implementation("com.acmerobotics.slothboard:dashboard:0.2.4+0.5.1")
+    implementation("com.acmerobotics.slothboard:dashboard:0.3.2+0.6.0")
 }

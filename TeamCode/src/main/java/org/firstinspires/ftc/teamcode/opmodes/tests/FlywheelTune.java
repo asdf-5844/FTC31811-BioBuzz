@@ -3,15 +3,17 @@ package org.firstinspires.ftc.teamcode.opmodes.tests;
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.util.Range;
+
+import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
 @Config
-@TeleOp(name = "New Custom Flywheel Tuner", group = "Test")
+@TeleOp(name = "Custom Flywheel Tuner", group = "Test")
 public class FlywheelTune extends OpMode {
 
     public DcMotorEx flywheelMotorLeft;
@@ -19,48 +21,86 @@ public class FlywheelTune extends OpMode {
 
     public static double targetVelocity = 0;
 
-    public static double kS = 0.0; // static friction compensation
-    public static double kV = 0.0; // velocity feedforward
-    public static double kP = 0.0; // proportional feedback
+    public static double kS = Shooter.KS;
+    public static double kV = Shooter.KV;
+    public static double kP = Shooter.KP;
 
     @Override
     public void init() {
-        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
-        flywheelMotorLeft = hardwareMap.get(DcMotorEx.class, "flywheelLeft");
-        flywheelMotorRight = hardwareMap.get(DcMotorEx.class, "flywheelRight");
+        telemetry = new MultipleTelemetry(
+                telemetry,
+                FtcDashboard.getInstance().getTelemetry()
+        );
 
-        flywheelMotorLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        flywheelMotorLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        flywheelMotorRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        flywheelMotorLeft = hardwareMap.get(
+                DcMotorEx.class, "flywheelLeft");
 
-        flywheelMotorLeft.setDirection(DcMotorSimple.Direction.REVERSE);
-        flywheelMotorRight.setDirection(DcMotorSimple.Direction.FORWARD);
+        flywheelMotorRight = hardwareMap.get(
+                DcMotorEx.class, "flywheelRight");
+
+        targetVelocity = 0;
+
+        flywheelMotorLeft.setMode(
+                DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+
+        flywheelMotorRight.setMode(
+                DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+
+        flywheelMotorLeft.setMode(
+                DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+        flywheelMotorRight.setMode(
+                DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+        flywheelMotorLeft.setDirection(
+                DcMotorSimple.Direction.REVERSE);
+
+        flywheelMotorRight.setDirection(
+                DcMotorSimple.Direction.FORWARD);
     }
 
     @Override
     public void loop() {
-        double currentVelocity = flywheelMotorLeft.getVelocity();
-        double error = targetVelocity - currentVelocity;
 
-        double output = 0;
+        double left = flywheelMotorLeft.getVelocity();
+        double right = flywheelMotorRight.getVelocity();
 
-        output += kS * Math.signum(targetVelocity);
-        output += kV * targetVelocity;
-        output += kP * error;
+        double target = targetVelocity;
 
-        output = Range.clip(output, 0.0, 1.0);
+        if (!Double.isFinite(left)
+                || !Double.isFinite(right)
+                || !Double.isFinite(target)
+                || target < 0
+                || target > 2000) {
 
-        flywheelMotorLeft.setPower(output);
-        flywheelMotorRight.setPower(output);
+            target = 0;
+        }
 
-        telemetry.addData("Target Velocity", targetVelocity);
-        telemetry.addData("Current Velocity", currentVelocity);
-        telemetry.addData("Error", error);
-        telemetry.addData("Output", output);
-        telemetry.addData("kS Output", kS * Math.signum(targetVelocity));
-        telemetry.addData("kV Output", kV * targetVelocity);
-        telemetry.addData("kP Output", kP * error);
+        double leftPower = Shooter.calculatePower(target, left, kS, kV, kP);
+        double rightPower = Shooter.calculatePower(target, right, kS, kV, kP);
+
+        flywheelMotorLeft.setPower(leftPower);
+        flywheelMotorRight.setPower(rightPower);
+
+        telemetry.addData("Target ticks/s", target);
+
+        telemetry.addData("Left ticks/s", left);
+        telemetry.addData("Right ticks/s", right);
+
+        telemetry.addData("Left error", target - left);
+        telemetry.addData("Right error", target - right);
+
+        telemetry.addData("Left power", leftPower);
+        telemetry.addData("Right power", rightPower);
+
         telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        targetVelocity = 0;
+        flywheelMotorLeft.setPower(0);
+        flywheelMotorRight.setPower(0);
     }
 }

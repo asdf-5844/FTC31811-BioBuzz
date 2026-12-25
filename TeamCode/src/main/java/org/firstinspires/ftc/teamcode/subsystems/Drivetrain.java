@@ -3,8 +3,9 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.seattlesolvers.solverslib.command.SubsystemBase;
 
-public class Drivetrain extends DriveSubsystem {
+public class Drivetrain extends SubsystemBase  {
 
     private final DcMotorEx frontLeft;
     private final DcMotorEx frontRight;
@@ -37,7 +38,6 @@ public class Drivetrain extends DriveSubsystem {
         backRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
     }
     public void drive(double forward, double strafe, double rotate) {
-        useManualControl();
         // the denominator is the largest motor power (absolute value) or 1
         double denominator = Math.max(Math.abs(forward) + Math.abs(strafe) + Math.abs(rotate), 1);
 
@@ -52,8 +52,7 @@ public class Drivetrain extends DriveSubsystem {
         backLeft.setPower(backLeftPower * driveSpeedMultiplier);
         backRight.setPower(backRightPower * driveSpeedMultiplier);
     }
-    @Override
-    protected void stopMotors() {
+    public void stop() {
         frontLeft.setPower(0);
         frontRight.setPower(0);
         backLeft.setPower(0);

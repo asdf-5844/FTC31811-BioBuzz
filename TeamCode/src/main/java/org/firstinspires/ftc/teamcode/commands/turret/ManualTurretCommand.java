@@ -6,7 +6,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Turret;
 
 import java.util.function.DoubleSupplier;
 
-/** Moves the turret at a controlled rate while the operator holds the stick. */
+// Moves the turret at a controlled rate while the operator holds the stick.
 public class ManualTurretCommand extends CommandBase {
     public static double DEGREES_PER_SECOND = 90.0;
     private static final double STICK_DEADZONE = 0.05;

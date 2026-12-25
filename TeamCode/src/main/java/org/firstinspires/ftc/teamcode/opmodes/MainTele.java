@@ -1,16 +1,16 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
 import com.seattlesolvers.solverslib.command.CommandOpMode;
 import com.seattlesolvers.solverslib.command.CommandScheduler;
-import com.seattlesolvers.solverslib.gamepad.GamepadEx;
-import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 
 import org.firstinspires.ftc.teamcode.commands.drive.ManualDriveCommand;
 import org.firstinspires.ftc.teamcode.commands.intake.IntakeDriverCommand;
-import org.firstinspires.ftc.teamcode.commands.intake.StopIntakeCommand;
+import org.firstinspires.ftc.teamcode.commands.shooter.FeedCommand;
 import org.firstinspires.ftc.teamcode.commands.shooter.ShooterOperatorCommand;
 import org.firstinspires.ftc.teamcode.commands.turret.ManualTurretCommand;
+
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
@@ -23,6 +23,13 @@ public class MainTele extends CommandOpMode {
     private Shooter shooter;
     private Turret turret;
 
+    private FeedCommand feed;
+    private boolean lastA;
+    private boolean lastTrigger;
+    private boolean lastUp;
+    private boolean lastDown;
+    private int selectedVelocity = 0;
+
     @Override
     public void initialize() {
         try {
@@ -31,67 +38,122 @@ public class MainTele extends CommandOpMode {
             shooter = new Shooter(hardwareMap);
             turret = new Turret(hardwareMap);
 
-            // Driver: left stick translates, right stick turns (robot-centric).
-            drivetrain.setDefaultCommand(new ManualDriveCommand(drivetrain, gamepad1));
+            drivetrain.setDefaultCommand(
+                    new ManualDriveCommand(drivetrain, gamepad1)
+            );
 
-            // Operator: existing intake controls, right stick aims the turret,
-            // A toggles shooter spin-up, right trigger requests one feed cycle.
-            intake.setDefaultCommand(new IntakeDriverCommand(intake, gamepad2));
-            turret.setDefaultCommand(new ManualTurretCommand(turret, () -> gamepad2.right_stick_x));
-            shooter.setDefaultCommand(new ShooterOperatorCommand(shooter, gamepad2, this::shooterTargetVelocity));
+            intake.setDefaultCommand(
+                    new IntakeDriverCommand(intake, gamepad1)
+            );
 
-            GamepadEx operator = new GamepadEx(gamepad2);
-            operator.getGamepadButton(GamepadKeys.Button.B)
-                    .whileHeld(new StopIntakeCommand(intake, gamepad2));
+            turret.setDefaultCommand(
+                    new ManualTurretCommand(
+                            turret,
+                            () -> gamepad2.right_stick_x
+                    )
+            );
+
+            feed = new FeedCommand(shooter, intake);
+
+            CommandScheduler.getInstance().addButton(
+                    this::readOperator
+            );
+
         } catch (RuntimeException | Error failure) {
-            // CommandOpMode calls initialize() before its own cleanup block.
+
             try {
                 stopHardware();
             } finally {
                 reset();
             }
+
             throw failure;
         }
     }
 
-    /**
-     * Return a calibrated flywheel speed in encoder ticks/second once field position
-     * and the team's shooting equation are available.
-     */
-    private double shooterTargetVelocity() {
-        return Double.NaN;
+    @Override
+    public void preRun() {
+        rememberButtons();
+    }
+
+    private void rememberButtons() {
+        lastA = gamepad2.a;
+        lastTrigger = gamepad2.right_trigger > 0.5;
+        lastUp = gamepad2.dpad_up;
+        lastDown = gamepad2.dpad_down;
+    }
+
+    private void readOperator() {
+        if (gamepad2.b || gamepad1.b) {
+
+            feed.cancel();
+            shooter.requestStop();
+
+        } else if (gamepad2.a && !lastA) {
+
+            schedule(
+                    new ShooterOperatorCommand(
+                            shooter,
+                            selectedVelocity
+                    )
+            );
+
+        } else if (shooter.getState() == Shooter.ShooterState.IDLE) {
+
+            if (gamepad2.dpad_up && !lastUp) {
+                selectedVelocity = Math.min(
+                        2000, selectedVelocity + 100);
+            }
+
+            if (gamepad2.dpad_down && !lastDown) {
+                selectedVelocity = Math.max(
+                        0, selectedVelocity - 100);
+            }
+
+        } else if (gamepad2.right_trigger > 0.5
+                && !lastTrigger
+                && shooter.getState() == Shooter.ShooterState.READY) {
+
+            schedule(feed);
+        }
+
+        rememberButtons();
     }
 
     @Override
     public void run() {
-        // The scheduler runs subsystem periodic methods before command execute().
-        IntakeDriverCommand.sampleActiveDriver(intake);
         super.run();
 
         telemetry.addData("Shooter", shooter.getState());
-        telemetry.addData("Shooter Target",
-                Double.isNaN(shooterTargetVelocity()) ? "Needs field-position calibration" : shooter.getTargetVelocity());
-        telemetry.addData("Flywheel Velocity", shooter.getLeftVelocity());
-        telemetry.addData("Turret Angle", turret.getTargetAngle());
-        telemetry.addData("Intake State", intake.getState());
-        telemetry.addData("Intake Request", intake.getRequest());
-        telemetry.addData("Selected Side", intake.getSelectedSide());
-        telemetry.addData("Configured Side", intake.getConfiguredSide());
-        telemetry.addData("Front Current", intake.getFrontCurrent());
-        telemetry.addData("Back Current", intake.getBackCurrent());
-        telemetry.addData("Total Current", intake.getCurrent());
-        telemetry.addData("Filtered Current", intake.getFilteredCurrent());
-        telemetry.addData("Estimated Pollen", intake.getBallCount());
-        telemetry.addData("Estimate Live", intake.isEstimateLive());
-        telemetry.addData("Possession Locked", intake.isFullLatched());
-        telemetry.addData("Flower Ramp", intake.getRampPosition());
+
+        telemetry.addData("Selected ticks/s", selectedVelocity);
+        telemetry.addData("Target ticks/s", shooter.getTargetVelocity());
+
+        telemetry.addData("Left ticks/s", shooter.getLeftVelocity());
+        telemetry.addData("Right ticks/s", shooter.getRightVelocity());
+
+        telemetry.addData("Turret target", turret.getTargetAngle());
+
+        if (intake.getConfiguredSide() == null) {
+            telemetry.addData("Intake route", "Switching");
+        } else {
+            telemetry.addData("Intake route", intake.getConfiguredSide());
+        }
+
+        telemetry.addData("Pivot", intake.getPivot());
+        telemetry.addData("Flower ramp", intake.getRampPosition());
+
+        telemetry.addData("Estimated pollen", intake.getBallCount());
+        telemetry.addData("Live estimate", intake.isEstimateLive());
+        telemetry.addData("Filtered amps", intake.getFilteredCurrent());
+
         telemetry.update();
     }
 
     @Override
     public void end() {
+
         try {
-            // reset() alone discards the scheduler without ending its commands.
             CommandScheduler.getInstance().cancelAll();
         } finally {
             stopHardware();
@@ -100,12 +162,19 @@ public class MainTele extends CommandOpMode {
 
     private void stopHardware() {
         try {
-            if (drivetrain != null) drivetrain.stop();
+            if (drivetrain != null) {
+                drivetrain.stop();
+            }
+
         } finally {
             try {
-                if (shooter != null) shooter.requestStop();
+                if (shooter != null) {
+                    shooter.requestStop();
+                }
             } finally {
-                if (intake != null) intake.stop();
+                if (intake != null) {
+                    intake.stop();
+                }
             }
         }
     }

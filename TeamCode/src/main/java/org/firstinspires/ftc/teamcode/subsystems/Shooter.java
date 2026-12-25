@@ -20,29 +20,22 @@ public class Shooter extends SubsystemBase {
     public final Servo gate;
     private final RGB stateLight;
 
-    private final ElapsedTime feedTimer = new ElapsedTime();
+    public static final double KP = 0.0008;
+    public static final double KS = 0.01;
+    public static final double KV = 0.00036;
 
     private double targetVelocity = 0;
-    private double velocityTolerance = 50;
-
-    public double gateClosed = 0.0;
-    public double gateOpen = 0.5;
-    private double feedTime = 1.0;
-    private double gateOpenDelay = 0.25;
-
-    private double kP = 0.0008;
-    private double kS = 0.01;
-    private double kV = 0.00036;
+    private double leftVelocity = 0;
+    private double rightVelocity = 0;
+    private static final double TOLERANCE = 50.0;
+    private static final double GATE_CLOSED = 0.0;
+    private static final double GATE_OPEN = 0.5;
 
     public Shooter(HardwareMap hardwareMap) {
         flywheelMotorLeft = hardwareMap.get(DcMotorEx.class, "flywheelLeft");
-
         flywheelMotorRight = hardwareMap.get(DcMotorEx.class, "flywheelRight");
-
         gate = hardwareMap.get(Servo.class, "gate");
-
         stateLight = new RGB(hardwareMap.get(Servo.class, "rgb2"));
-
         flywheelMotorLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         flywheelMotorRight.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
 
@@ -55,115 +48,132 @@ public class Shooter extends SubsystemBase {
         flywheelMotorLeft.setPower(0);
         flywheelMotorRight.setPower(0);
 
-        gate.setPosition(gateClosed);
+        gate.setPosition(GATE_CLOSED);
     }
+
+    public static double calculatePower(double target, double measured,
+                               double kS, double kV, double kP) {
+        if (!Double.isFinite(target) || !Double.isFinite(measured)
+                || target <= 0 || target > 2800) {
+            return 0;
+        }
+        double error = target - measured;
+        double output = kS + kV * target + kP * error;
+        if (!Double.isFinite(output)) {
+            return 0;
+        }
+        return Range.clip(output, 0.0, 1.0);
+    }
+
 
     private void updateFlywheelController() {
-        if (targetVelocity <= 0) {
-            flywheelMotorLeft.setPower(0);
-            flywheelMotorRight.setPower(0);
-            return;
-        }
-
-        double currentVelocity = getLeftVelocity();
-        double error = targetVelocity - currentVelocity;
-
-        double output = kS + kV * targetVelocity + kP * error;
-
-        output = Range.clip(output, 0.0, 1.0);
-
-        flywheelMotorLeft.setPower(output);
-        flywheelMotorRight.setPower(output);
-    }
-
-    public void setTargetVelocity(double velocity) {
-        targetVelocity = Math.max(0, velocity);
+        double leftPower = calculatePower(
+                targetVelocity, leftVelocity, KS, KV, KP);
+        double rightPower = calculatePower(
+                targetVelocity, rightVelocity, KS, KV, KP);
+        flywheelMotorLeft.setPower(leftPower);
+        flywheelMotorRight.setPower(rightPower);
     }
 
     public void requestSpinUp(double velocity) {
-        setTargetVelocity(velocity);
+        if (!Double.isFinite(velocity) || velocity <= 0 || velocity > 2000) {
+            requestStop();
+            return;
+        }
+        targetVelocity = velocity;
+        gate.setPosition(GATE_CLOSED);
+        state = ShooterState.SPINNING_UP;
+    }
 
-        if (state == ShooterState.IDLE || (state == ShooterState.READY && !atSpeed())) {
-            state = ShooterState.SPINNING_UP;
+    public void requestStop() {
+        state = ShooterState.IDLE;
+        targetVelocity = 0;
+        gate.setPosition(GATE_CLOSED);
+        flywheelMotorLeft.setPower(0);
+        flywheelMotorRight.setPower(0);
+    }
+
+    public boolean beginFeed() {
+        if (state != ShooterState.READY || !atSpeed()) {
+            return false;
+        }
+        state = ShooterState.FEEDING;
+        gate.setPosition(GATE_OPEN);
+        return true;
+    }
+
+    public void setFeedGate(boolean open) {
+
+        if (open && state == ShooterState.FEEDING && atSpeed()) {
+            gate.setPosition(GATE_OPEN);
+        } else {
+            gate.setPosition(GATE_CLOSED);
         }
     }
 
-    /** Immediately stop the flywheels and close the gate, even on interruption. */
-    public void requestStop() {
-        state = ShooterState.IDLE;
-        flywheelMotorLeft.setPower(0);
-        flywheelMotorRight.setPower(0);
-        gate.setPosition(gateClosed);
-    }
+    public void finishFeed() {
+        gate.setPosition(GATE_CLOSED);
 
-    public void requestFeed() {
-        if (state == ShooterState.READY && atSpeed()) {
-            gate.setPosition(gateOpen);
-            feedTimer.reset();
-            state = ShooterState.FEEDING;
+        if (state == ShooterState.FEEDING) {
+
+            if (atSpeed()) {
+                state = ShooterState.READY;
+            } else {
+                state = ShooterState.SPINNING_UP;
+            }
         }
     }
 
     @Override
     public void periodic() {
-        update();
-    }
+        leftVelocity = flywheelMotorLeft.getVelocity();
+        rightVelocity = flywheelMotorRight.getVelocity();
+        if (!Double.isFinite(leftVelocity) || !Double.isFinite(rightVelocity)) {
+            requestStop();
+            return;
+        }
 
-    public void update() {
         switch (state) {
-
             case IDLE:
-                flywheelMotorLeft.setPower(0);
-                flywheelMotorRight.setPower(0);
-                gate.setPosition(gateClosed);
                 stateLight.blue();
                 break;
-
             case SPINNING_UP:
                 updateFlywheelController();
-                gate.setPosition(gateClosed);
                 stateLight.azure();
-
                 if (atSpeed()) {
                     state = ShooterState.READY;
                 }
                 break;
-
             case READY:
                 updateFlywheelController();
-                gate.setPosition(gateClosed);
                 stateLight.green();
-
                 if (!atSpeed()) {
                     state = ShooterState.SPINNING_UP;
                 }
                 break;
-
             case FEEDING:
                 updateFlywheelController();
                 stateLight.orange();
 
-                if (feedTimer.seconds() >= feedTime) {
-                    gate.setPosition(gateClosed);
-
-                    if (atSpeed()) {
-                        state = ShooterState.READY;
-                    } else {
-                        state = ShooterState.SPINNING_UP;
-                    }
-                } else {
-                    gate.setPosition(gateOpen);
+                if (!atSpeed()) {
+                    gate.setPosition(GATE_CLOSED);
                 }
                 break;
         }
     }
 
     public boolean atSpeed() {
-        return targetVelocity > 0 && Math.abs(targetVelocity - getLeftVelocity()) <= velocityTolerance;
+        return targetVelocity > 0
+                && Math.abs(targetVelocity - leftVelocity) <= TOLERANCE
+                && Math.abs(targetVelocity - rightVelocity) <= TOLERANCE;
     }
 
     public double getLeftVelocity() {
-        return Math.abs(flywheelMotorLeft.getVelocity());
+        return leftVelocity;
+    }
+
+    public double getRightVelocity() {
+        return rightVelocity;
     }
 
     public double getTargetVelocity() {
@@ -175,7 +185,6 @@ public class Shooter extends SubsystemBase {
     }
 
     public double getFlywheelSpeed(double distance) {
-        // TODO: Recalibrate for fixed hood
         return 7.07817 * distance + 928.14484;
     }
 
@@ -183,6 +192,9 @@ public class Shooter extends SubsystemBase {
         double velocity = getFlywheelSpeed(distance);
         velocity = Range.clip(velocity, 1200, 2000);
 
-        setTargetVelocity(velocity);
+        if (state != ShooterState.IDLE && state != ShooterState.FEEDING
+                && Double.isFinite(velocity)) {
+            targetVelocity = velocity;
+        }
     }
 }
