@@ -28,36 +28,20 @@ public class FlywheelTune extends OpMode {
     @Override
     public void init() {
 
-        telemetry = new MultipleTelemetry(
-                telemetry,
-                FtcDashboard.getInstance().getTelemetry()
-        );
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
-        flywheelMotorLeft = hardwareMap.get(
-                DcMotorEx.class, "flywheelLeft");
-
-        flywheelMotorRight = hardwareMap.get(
-                DcMotorEx.class, "flywheelRight");
-
+        flywheelMotorLeft = hardwareMap.get(DcMotorEx.class, "flywheelLeft");
+        flywheelMotorRight = hardwareMap.get(DcMotorEx.class, "flywheelRight");
         targetVelocity = 0;
 
-        flywheelMotorLeft.setMode(
-                DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        flywheelMotorLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        flywheelMotorRight.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
 
-        flywheelMotorRight.setMode(
-                DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        flywheelMotorLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        flywheelMotorRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
-        flywheelMotorLeft.setMode(
-                DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
-        flywheelMotorRight.setMode(
-                DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
-        flywheelMotorLeft.setDirection(
-                DcMotorSimple.Direction.REVERSE);
-
-        flywheelMotorRight.setDirection(
-                DcMotorSimple.Direction.FORWARD);
+        flywheelMotorLeft.setDirection(DcMotorSimple.Direction.REVERSE);
+        flywheelMotorRight.setDirection(DcMotorSimple.Direction.FORWARD);
     }
 
     @Override

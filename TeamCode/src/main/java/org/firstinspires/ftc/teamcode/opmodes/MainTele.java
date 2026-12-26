@@ -80,7 +80,6 @@ public class MainTele extends CommandOpMode {
             feed.cancel();
             shooter.requestStop();
         } else if (gamepad2.left_stick_button && !lastLeftStickButton) {
-
             schedule(new ShooterOperatorCommand(shooter, selectedVelocity));
         } else if (shooter.getState() == Shooter.ShooterState.IDLE) {
 

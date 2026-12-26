@@ -5,16 +5,14 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.util.GlobalConstants;
+import org.firstinspires.ftc.teamcode.util.Alliance;
 
 public class Turret extends SubsystemBase {
     private final Servo turret;
     private double targetAngle = 0;
 
-    public static final double GOAL_X = GlobalConstants.GOAL_X;
-    public static final double GOAL_Y = GlobalConstants.GOAL_Y;
-
-    public static final double MIN_ANGLE = -120;
-    public static final double MAX_ANGLE = 140;
+    public static final double MIN_ANGLE = -175;
+    public static final double MAX_ANGLE = 175;
     private static final double SERVO_RANGE = 350.0;
     public static double SERVO_CENTER = 0.5;
 
@@ -47,9 +45,30 @@ public class Turret extends SubsystemBase {
         turret.setPosition(position);
     }
 
-    public double autoAim(double robotX, double robotY, double robotHeadingDeg) {
-        double dx = GOAL_X - robotX;
-        double dy = GOAL_Y - robotY;
+    public double autoAim(Alliance alliance, double robotX, double robotY, double robotHeadingDeg) {
+        double goalX;
+        double goalY;
+        if (alliance == Alliance.BLUE) {
+            if (robotY > GlobalConstants.CENTER_LINE) {
+                goalX = GlobalConstants.blueScoringX;
+                goalY = GlobalConstants.blueScoringY;
+            } else {
+                goalX = GlobalConstants.blueAudienceX;
+                goalY = GlobalConstants.blueAudienceY;
+            }
+        } else if (alliance == Alliance.RED) {
+            if (robotY > GlobalConstants.CENTER_LINE) {
+                goalX = GlobalConstants.redScoringX;
+                goalY = GlobalConstants.redScoringY;
+            } else {
+                goalX = GlobalConstants.redAudienceX;
+                goalY = GlobalConstants.redAudienceY;
+            }
+        } else {
+            return targetAngle;
+        }
+        double dx = goalX - robotX;
+        double dy = goalY - robotY;
         double fieldAngleToGoal = Math.toDegrees(Math.atan2(dy, dx));
         double turretAngle = fieldAngleToGoal - robotHeadingDeg + 180;
         return normalizeDegrees(turretAngle);
