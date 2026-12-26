@@ -5,7 +5,7 @@ import com.seattlesolvers.solverslib.command.InstantCommand;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
 public class ShooterOperatorCommand extends InstantCommand {
-
+    // InstantCommand executes an action once and immediately finishes.
     public ShooterOperatorCommand(Shooter shooter, double target) {
 
         super(() -> {

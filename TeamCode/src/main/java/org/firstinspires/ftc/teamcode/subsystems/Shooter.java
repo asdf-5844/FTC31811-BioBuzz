@@ -185,6 +185,7 @@ public class Shooter extends SubsystemBase {
     }
 
     public double getFlywheelSpeed(double distance) {
+        // TODO: Recalibrate for fixed hood
         return 7.07817 * distance + 928.14484;
     }
 
