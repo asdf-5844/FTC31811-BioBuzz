@@ -19,7 +19,7 @@ public class biobuzzshooter {
     private final RGB stateLight;
     private final ElapsedTime feedTimer = new ElapsedTime();
 
-    public static final double POLLEN_34_IN_VELOCITY = 1353.0; // 2900 RPM on 72mm wheels
+    public static final double POLLEN = 1353.0;
 
     private double targetVelocity = 0;
     private double velocityTolerance = 50;
@@ -78,7 +78,7 @@ public class biobuzzshooter {
     }
 
     public void requestSpinUp() {
-        requestSpinUp(POLLEN_34_IN_VELOCITY);
+        requestSpinUp(POLLEN);
     }
 
     public void requestStop() {
