@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import com.seattlesolvers.solverslib.command.CommandOpMode;
@@ -13,13 +12,12 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
+import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.commands.drive.ManualDriveCommand;
 import org.firstinspires.ftc.teamcode.commands.intake.IntakeDriverCommand;
 import org.firstinspires.ftc.teamcode.commands.shooter.FeedCommand;
 import org.firstinspires.ftc.teamcode.commands.shooter.ShooterOperatorCommand;
 
-import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
-import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 
@@ -28,65 +26,40 @@ import org.firstinspires.ftc.teamcode.GlobalConstants;
 
 @TeleOp(name = "Main TeleOp", group = "Main")
 public class MainTele extends CommandOpMode {
-    private Drivetrain drivetrain;
-    private Intake intake;
-    private Shooter shooter;
-    private Turret turret;
 
+    private Robot robot;
     private FeedCommand feed;
 
-    private GoBildaPinpointDriver pinpoint;
     private Alliance alliance = Alliance.BLUE;
-    private boolean seeded;
-    private String aimStatus = "Waiting";
 
     private int selectedVelocity = 0;
+    private String aimStatus = "Waiting";
 
     @Override
     public void initialize() {
-        // initialize hardware
-        // schedule all commands
-        // register unregistered subsystems
         try {
-            drivetrain = new Drivetrain(hardwareMap);
-            intake = new Intake(hardwareMap);
-            shooter = new Shooter(hardwareMap);
-            turret = new Turret(hardwareMap);
+            robot = new Robot(hardwareMap);
+            robot.configurePinpoint();
 
-            drivetrain.setDefaultCommand(
-                    new ManualDriveCommand(drivetrain, gamepad1)
+            robot.drivetrain.setDefaultCommand(
+                    new ManualDriveCommand(robot.drivetrain, gamepad1)
             );
 
-            intake.setDefaultCommand(
-                    new IntakeDriverCommand(intake, gamepad2)
+            robot.intake.setDefaultCommand(
+                    new IntakeDriverCommand(robot.intake, gamepad2)
             );
 
-            turret.setDefaultCommand(
-                    new RunCommand(this::aimTurret, turret)
+            robot.turret.setDefaultCommand(
+                    new RunCommand(this::aimTurret, robot.turret)
             );
 
-            feed = new FeedCommand(shooter, intake);
-
-            // PINPOINT
-            pinpoint = hardwareMap.get(
-                    GoBildaPinpointDriver.class, "pinpoint"
-            );
-            pinpoint.setOffsets(GlobalConstants.PINPOINT_X_OFFSET_MM,
-                    GlobalConstants.PINPOINT_Y_OFFSET_MM,
-                    DistanceUnit.MM
-            );
-            pinpoint.setEncoderResolution(
-                    GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD
-            );
-            pinpoint.setEncoderDirections(
-                    GoBildaPinpointDriver.EncoderDirection.FORWARD,
-                    GoBildaPinpointDriver.EncoderDirection.FORWARD
-            );
-            pinpoint.resetPosAndIMU();
+            feed = new FeedCommand(robot.shooter, robot.intake);
 
         } catch (RuntimeException | Error failure) {
             try {
-                stopHardware();
+                if (robot != null) {
+                    robot.stop();
+                }
             } finally {
                 reset();
             }
@@ -102,35 +75,22 @@ public class MainTele extends CommandOpMode {
             alliance = Alliance.RED;
         }
 
-        pinpoint.update();
+        robot.update();
 
-        if (!seeded && ready()) {
-            pinpoint.setPosition(
-                    new Pose2D(
-                            DistanceUnit.INCH,
-                            GlobalConstants.TELEOP_START_X,
-                            GlobalConstants.TELEOP_START_Y,
-                            AngleUnit.DEGREES,
-                            GlobalConstants.TELEOP_START_HEADING
-                    )
-            );
-            seeded = true;
-        }
+        robot.setStartPoseOnce(GlobalConstants.TELEOP_START_X,
+                GlobalConstants.TELEOP_START_Y,
+                GlobalConstants.TELEOP_START_HEADING
+        );
 
-        telemetry.addData("Alliance (left blue, right red)", alliance);
-        telemetry.addData("Pinpoint", pinpoint.getDeviceStatus());
-        telemetry.addData("Ready to start", seeded && ready());
+        telemetry.addData("Alliance", alliance);
+        telemetry.addData("Pinpoint", robot.pinpoint.getDeviceStatus());
+        telemetry.addData("Ready to start", robot.poseReady());
+
         telemetry.update();
-    }
-
-    private boolean ready() {
-        return pinpoint.getDeviceStatus()
-                == GoBildaPinpointDriver.DeviceStatus.READY;
     }
 
     @Override
     public void preRun() {
-        // // runs once after "Play" is pressed, before the run() loop starts
         GamepadEx operator = new GamepadEx(gamepad2);
 
         operator.getGamepadButton(GamepadKeys.Button.DPAD_LEFT)
@@ -142,32 +102,39 @@ public class MainTele extends CommandOpMode {
         operator.getGamepadButton(GamepadKeys.Button.LEFT_STICK_BUTTON)
                 .whenPressed(() -> {
                     if (!gamepad2.b) {
-                        schedule(new ShooterOperatorCommand(shooter, selectedVelocity));
+                        schedule(
+                                new ShooterOperatorCommand(
+                                        robot.shooter, selectedVelocity
+                                )
+                        );
                     }
                 });
 
         operator.getGamepadButton(GamepadKeys.Button.RIGHT_STICK_BUTTON)
                 .whenPressed(() -> {
-                    if (!gamepad2.b && !gamepad2.left_stick_button
-                            && shooter.getState() == Shooter.ShooterState.READY) {
+                    if (!gamepad2.b
+                            && !gamepad2.left_stick_button
+                            && robot.shooter.getState() == Shooter.ShooterState.READY) {
+
                         schedule(feed);
                     }
                 });
     }
 
     private void changeVelocity(int delta) {
-        if (!gamepad2.b && shooter.getState() == Shooter.ShooterState.IDLE) {
+
+        if (!gamepad2.b && robot.shooter.getState() == Shooter.ShooterState.IDLE) {
             selectedVelocity = Math.max(0, Math.min(2000, selectedVelocity + delta));
         }
     }
 
     private void aimTurret() {
-        if (!seeded || !ready()) {
+        if (!robot.poseReady()) {
             aimStatus = "Holding - check Pinpoint";
             return;
         }
 
-        Pose2D pose = pinpoint.getPosition();
+        Pose2D pose = robot.pinpoint.getPosition();
 
         double x = pose.getX(DistanceUnit.INCH);
         double y = pose.getY(DistanceUnit.INCH);
@@ -177,53 +144,56 @@ public class MainTele extends CommandOpMode {
         telemetry.addData("Y inches", y);
         telemetry.addData("Heading degrees", heading);
 
-        double angle = turret.autoAim(alliance, x, y, heading);
+        double angle = robot.turret.autoAim(alliance, x, y, heading);
 
-        if (!Double.isFinite(x) || !Double.isFinite(y)
-                || !Double.isFinite(angle) || angle < Turret.MIN_ANGLE
+        if (!Double.isFinite(x)
+                || !Double.isFinite(y)
+                || !Double.isFinite(angle)
+                || angle < Turret.MIN_ANGLE
                 || angle > Turret.MAX_ANGLE
-                || Math.abs(angle - turret.getTargetAngle()) > 180) {
+                || Math.abs(angle - robot.turret.getTargetAngle()) > 180) {
 
             aimStatus = "Holding - check pose or turn chassis";
             return;
         }
 
-        turret.setTargetAngle(angle);
+        robot.turret.setTargetAngle(angle);
         aimStatus = "Tracking";
     }
 
     @Override
     public void run() {
-        pinpoint.update();
+        robot.update();
+
         if (gamepad2.b) {
             feed.cancel();
-            shooter.requestStop();
+            robot.shooter.requestStop();
         }
 
         super.run();
 
-        // PINPOINT
         telemetry.addData("Alliance", alliance);
-        telemetry.addData("Pinpoint", pinpoint.getDeviceStatus());
+        telemetry.addData("Pinpoint", robot.pinpoint.getDeviceStatus());
         telemetry.addData("Aim", aimStatus);
-        // SHOOTER
-        telemetry.addData("Shooter", shooter.getState());
+
+        telemetry.addData("Shooter", robot.shooter.getState());
         telemetry.addData("Selected ticks/s", selectedVelocity);
-        telemetry.addData("Target ticks/s", shooter.getTargetVelocity());
-        telemetry.addData("Flywheel ticks/s", shooter.getRightVelocity());
-        // TURRET
-        telemetry.addData("Turret target", turret.getTargetAngle());
-        // INTAKE
-        if (intake.getConfiguredSide() == null) {
+        telemetry.addData("Target ticks/s", robot.shooter.getTargetVelocity());
+        telemetry.addData("Flywheel ticks/s", robot.shooter.getRightVelocity());
+
+        telemetry.addData("Turret target", robot.turret.getTargetAngle());
+
+        if (robot.intake.getConfiguredSide() == null) {
             telemetry.addData("Intake route", "Switching");
         } else {
-            telemetry.addData("Intake route", intake.getConfiguredSide());
+            telemetry.addData("Intake route", robot.intake.getConfiguredSide());
         }
-        telemetry.addData("Pivot", intake.getPivot());
-        telemetry.addData("Flower ramp", intake.getRampPosition());
-        telemetry.addData("Estimated pollen", intake.getBallCount());
-        telemetry.addData("Live estimate", intake.isEstimateLive());
-        telemetry.addData("Filtered amps", intake.getFilteredCurrent());
+
+        telemetry.addData("Pivot", robot.intake.getPivot());
+        telemetry.addData("Flower ramp", robot.intake.getRampPosition());
+        telemetry.addData("Estimated pollen", robot.intake.getBallCount());
+        telemetry.addData("Live estimate", robot.intake.isEstimateLive());
+        telemetry.addData("Filtered amps", robot.intake.getFilteredCurrent());
 
         telemetry.update();
     }
@@ -233,24 +203,8 @@ public class MainTele extends CommandOpMode {
         try {
             CommandScheduler.getInstance().cancelAll();
         } finally {
-            stopHardware();
-        }
-    }
-
-    private void stopHardware() {
-        try {
-            if (drivetrain != null) {
-                drivetrain.stop();
-            }
-        } finally {
-            try {
-                if (shooter != null) {
-                    shooter.requestStop();
-                }
-            } finally {
-                if (intake != null) {
-                    intake.stop();
-                }
+            if (robot != null) {
+                robot.stop();
             }
         }
     }
