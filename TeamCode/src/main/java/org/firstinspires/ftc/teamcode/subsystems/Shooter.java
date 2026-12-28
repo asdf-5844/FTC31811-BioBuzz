@@ -6,7 +6,6 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 public class Shooter extends SubsystemBase {
@@ -25,7 +24,6 @@ public class Shooter extends SubsystemBase {
     public static final double KV = 0.00036;
 
     private double targetVelocity = 0;
-    private double leftVelocity = 0;
     private double rightVelocity = 0;
     private static final double TOLERANCE = 50.0;
     private static final double GATE_CLOSED = 0.0;
@@ -36,7 +34,6 @@ public class Shooter extends SubsystemBase {
         flywheelMotorRight = hardwareMap.get(DcMotorEx.class, "flywheelRight");
         gate = hardwareMap.get(Servo.class, "gate");
         stateLight = new RGB(hardwareMap.get(Servo.class, "rgb2"));
-        flywheelMotorLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         flywheelMotorRight.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
 
         flywheelMotorLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -67,12 +64,9 @@ public class Shooter extends SubsystemBase {
 
 
     private void updateFlywheelController() {
-        double leftPower = calculatePower(
-                targetVelocity, leftVelocity, KS, KV, KP);
-        double rightPower = calculatePower(
-                targetVelocity, rightVelocity, KS, KV, KP);
-        flywheelMotorLeft.setPower(leftPower);
-        flywheelMotorRight.setPower(rightPower);
+        double power = calculatePower(targetVelocity, rightVelocity, KS, KV, KP);
+        flywheelMotorLeft.setPower(power);
+        flywheelMotorRight.setPower(power);
     }
 
     public void requestSpinUp(double velocity) {
@@ -126,9 +120,8 @@ public class Shooter extends SubsystemBase {
 
     @Override
     public void periodic() {
-        leftVelocity = flywheelMotorLeft.getVelocity();
         rightVelocity = flywheelMotorRight.getVelocity();
-        if (!Double.isFinite(leftVelocity) || !Double.isFinite(rightVelocity)) {
+        if (!Double.isFinite(rightVelocity)) {
             requestStop();
             return;
         }
@@ -163,13 +156,7 @@ public class Shooter extends SubsystemBase {
     }
 
     public boolean atSpeed() {
-        return targetVelocity > 0
-                && Math.abs(targetVelocity - leftVelocity) <= TOLERANCE
-                && Math.abs(targetVelocity - rightVelocity) <= TOLERANCE;
-    }
-
-    public double getLeftVelocity() {
-        return leftVelocity;
+        return targetVelocity > 0 && Math.abs(targetVelocity - rightVelocity) <= TOLERANCE;
     }
 
     public double getRightVelocity() {

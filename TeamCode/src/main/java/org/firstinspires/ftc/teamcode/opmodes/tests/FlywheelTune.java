@@ -46,35 +46,23 @@ public class FlywheelTune extends OpMode {
 
     @Override
     public void loop() {
-
-        double left = flywheelMotorLeft.getVelocity();
-        double right = flywheelMotorRight.getVelocity();
-
+        double currentVelocity  = flywheelMotorRight.getVelocity();
         double target = targetVelocity;
 
-        if (!Double.isFinite(left)
-                || !Double.isFinite(right)
-                || !Double.isFinite(target)
-                || target < 0
-                || target > 2000) {
-
+        if (!Double.isFinite(currentVelocity ) || !Double.isFinite(currentVelocity )
+                || !Double.isFinite(target) || target < 0 || target > 2000) {
             target = 0;
         }
 
-        double leftPower = Shooter.calculatePower(target, left, kS, kV, kP);
-        double rightPower = Shooter.calculatePower(target, right, kS, kV, kP);
+        double leftPower = Shooter.calculatePower(target, currentVelocity , kS, kV, kP);
+        double rightPower = Shooter.calculatePower(target, currentVelocity , kS, kV, kP);
 
         flywheelMotorLeft.setPower(leftPower);
         flywheelMotorRight.setPower(rightPower);
 
         telemetry.addData("Target ticks/s", target);
-
-        telemetry.addData("Left ticks/s", left);
-        telemetry.addData("Right ticks/s", right);
-
-        telemetry.addData("Left error", target - left);
-        telemetry.addData("Right error", target - right);
-
+        telemetry.addData("Current ticks/s", currentVelocity);
+        telemetry.addData("Error", target - currentVelocity);
         telemetry.addData("Left power", leftPower);
         telemetry.addData("Right power", rightPower);
 

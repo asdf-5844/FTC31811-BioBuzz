@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.util;
+package org.firstinspires.ftc.teamcode;
 
 public class GlobalConstants {
     // Field (IN INCHES)
@@ -9,14 +9,14 @@ public class GlobalConstants {
     public static double CENTER_LINE = 72.0;
 
     // Positions
-    public static double TELEOP_START_X = 67;
-    public static double TELEOP_START_Y = 67;
-    public static double TELEOP_START_HEADING = 67;
+    public static double TELEOP_START_X = 144;
+    public static double TELEOP_START_Y = 144;
+    public static double TELEOP_START_HEADING = 0;
     public static double RELOC_X = 67;
     public static double RELOC_Y = 67;
     public static double RELOC_HEADING = 67;
 
     // Odometry (based on CAD model)
-    public static double PINPOINT_X_OFFSET_MM = 67;
-    public static double PINPOINT_Y_OFFSET_MM = 67;
+    public static double PINPOINT_X_OFFSET_MM = 88.9;
+    public static double PINPOINT_Y_OFFSET_MM = 86.4;
 }
