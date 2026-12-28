@@ -20,8 +20,8 @@ public class Shooter extends SubsystemBase {
     private final RGB stateLight;
 
     public static final double KP = 0.0008;
-    public static final double KS = 0.01;
-    public static final double KV = 0.00036;
+    public static final double KS = 0.035;
+    public static final double KV = 0.00041;
 
     private double targetVelocity = 0;
     private double rightVelocity = 0;

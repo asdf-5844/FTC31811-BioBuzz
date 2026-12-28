@@ -58,22 +58,19 @@ public class Intake extends SubsystemBase {
 
     // Call from the driver command's execute(). Call stop() in end().
     public void handleGamepad(Gamepad pad) {
-        double front;
-        double back;
+        double front = 0;
+        double back = 0;
         if (pad.left_bumper) {
+            front = -REVERSE_POWER;
+        } else if (pad.left_trigger > 0.5) {
             front = INTAKE_POWER;
-        } else {
-            front = 0;
         }
         if (pad.right_bumper) {
-            back = INTAKE_POWER;
-        } else {
-            back = 0;
-        }
-        if (pad.left_trigger > 0.5)
-            front = -REVERSE_POWER;
-        if (pad.right_trigger > 0.5)
             back = -REVERSE_POWER;
+        } else if (pad.right_trigger > 0.5) {
+            back = INTAKE_POWER;
+        }
+
         if (pad.b) {
             stop();
         } else {

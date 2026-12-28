@@ -12,9 +12,9 @@ public class GlobalConstants {
     public static double TELEOP_START_X = 144;
     public static double TELEOP_START_Y = 144;
     public static double TELEOP_START_HEADING = 0;
-    public static double RELOC_X = 67;
-    public static double RELOC_Y = 67;
-    public static double RELOC_HEADING = 67;
+    public static double RELOC_X = 144;
+    public static double RELOC_Y = 144;
+    public static double RELOC_HEADING = 0;
 
     // Odometry (based on CAD model)
     public static double PINPOINT_X_OFFSET_MM = 88.9;

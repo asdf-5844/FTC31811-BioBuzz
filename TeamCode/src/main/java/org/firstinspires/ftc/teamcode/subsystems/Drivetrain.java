@@ -12,7 +12,7 @@ public class Drivetrain extends SubsystemBase  {
     private final DcMotorEx backLeft;
     private final DcMotorEx backRight;
 
-    private double driveSpeedMultiplier = 1.0; // change later
+    private double driveSpeedMultiplier = 1.0; // max speed pls
 
     public Drivetrain(HardwareMap hardwareMap) {
         frontLeft = hardwareMap.get(DcMotorEx.class, "FL");
@@ -20,12 +20,11 @@ public class Drivetrain extends SubsystemBase  {
         backLeft = hardwareMap.get(DcMotorEx.class, "BL");
         backRight = hardwareMap.get(DcMotorEx.class, "BR");
 
-        // Reverse the left side or right side depending on drivetrain
-        frontLeft.setDirection(DcMotor.Direction.FORWARD);
-        backLeft.setDirection(DcMotor.Direction.FORWARD);
+        frontLeft.setDirection(DcMotor.Direction.REVERSE);
+        backLeft.setDirection(DcMotor.Direction.REVERSE);
 
-        frontRight.setDirection(DcMotor.Direction.REVERSE);
-        backRight.setDirection(DcMotor.Direction.REVERSE);
+        frontRight.setDirection(DcMotor.Direction.FORWARD);
+        backRight.setDirection(DcMotor.Direction.FORWARD);
 
         frontLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         frontRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);

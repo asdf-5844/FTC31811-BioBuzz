@@ -21,9 +21,9 @@ public class FlywheelTune extends OpMode {
 
     public static double targetVelocity = 0;
 
-    public static double kS = Shooter.KS;
-    public static double kV = Shooter.KV;
-    public static double kP = Shooter.KP;
+    public static double kS = Shooter.KS; // static friction
+    public static double kV = Shooter.KV; // feedforward
+    public static double kP = Shooter.KP; // proportional
 
     @Override
     public void init() {
@@ -40,8 +40,8 @@ public class FlywheelTune extends OpMode {
         flywheelMotorLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flywheelMotorRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
-        flywheelMotorLeft.setDirection(DcMotorSimple.Direction.REVERSE);
-        flywheelMotorRight.setDirection(DcMotorSimple.Direction.FORWARD);
+        flywheelMotorLeft.setDirection(DcMotorSimple.Direction.FORWARD);
+        flywheelMotorRight.setDirection(DcMotorSimple.Direction.REVERSE);
     }
 
     @Override
