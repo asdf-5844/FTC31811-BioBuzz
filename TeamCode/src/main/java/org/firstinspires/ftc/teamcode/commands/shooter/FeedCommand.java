@@ -11,7 +11,11 @@ public class FeedCommand extends CommandBase {
     private final Shooter shooter;
     private final Intake intake;
     private final ElapsedTime timer = new ElapsedTime();
-    private static final double FEED_SECONDS = 1.0;
+
+    private static final double GATE_DELAY_SECONDS = 0.25;
+    private static final double FEED_WINDOW_SECONDS = 2.0;
+
+    private double transferStartsAt;
     private boolean feeding;
     private boolean paused;
 
@@ -23,33 +27,38 @@ public class FeedCommand extends CommandBase {
 
     @Override
     public void initialize() {
+        intake.stop();
         paused = false;
         feeding = shooter.beginFeed();
-        if (feeding) {
-            intake.intakeBoth();
-            timer.reset();
-        }
+        timer.reset();
+        transferStartsAt = GATE_DELAY_SECONDS;
     }
 
     @Override
     public void execute() {
+        double now = timer.seconds();
 
-        if (timer.seconds() >= FEED_SECONDS
+        if (!feeding || now >= FEED_WINDOW_SECONDS
                 || shooter.getState() != Shooter.ShooterState.FEEDING) {
             feeding = false;
             return;
         }
 
-        if (!shooter.atSpeed() && !paused) {
-            shooter.setFeedGate(false);
+        if (!shooter.atSpeed()) {
             intake.stop();
-
+            shooter.setFeedGate(false);
             paused = true;
+            return;
+        }
 
-        } else if (shooter.atSpeed() && paused) {
+        if (paused) {
             shooter.setFeedGate(true);
-            intake.intakeBoth();
+            transferStartsAt = timer.seconds() + GATE_DELAY_SECONDS;
             paused = false;
+        }
+
+        if (now >= transferStartsAt) {
+            intake.intakeBoth();
         }
     }
 
@@ -61,9 +70,9 @@ public class FeedCommand extends CommandBase {
     @Override
     public void end(boolean interrupted) {
         try {
-            shooter.finishFeed();
-        } finally {
             intake.stop();
+        } finally {
+            shooter.finishFeed();
         }
     }
 }

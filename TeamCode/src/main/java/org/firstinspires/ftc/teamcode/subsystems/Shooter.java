@@ -25,9 +25,9 @@ public class Shooter extends SubsystemBase {
 
     private double targetVelocity = 0;
     private double rightVelocity = 0;
-    private static final double TOLERANCE = 50.0;
-    private static final double GATE_CLOSED = 0.6;
-    private static final double GATE_OPEN = 0.5;
+    private static final double TOLERANCE = 100;
+    private static final double GATE_CLOSED = 0.3;
+    private static final double GATE_OPEN = 0.0;
 
     public Shooter(HardwareMap hardwareMap) {
         flywheelMotorLeft = hardwareMap.get(DcMotorEx.class, "flywheelLeft");
