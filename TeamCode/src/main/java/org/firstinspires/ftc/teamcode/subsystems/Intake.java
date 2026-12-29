@@ -13,11 +13,11 @@ public class Intake extends SubsystemBase {
     public enum Pivot { UP, RECEIVING, DOWN }
 
     // TUNE
-    public static double FRONT_RAIL_OPEN = 0.20, FRONT_RAIL_ENGAGED = 0.80;
-    public static double BACK_RAIL_OPEN = 0.20, BACK_RAIL_ENGAGED = 0.80;
-    public static double PIVOT_UP = 1.0, PIVOT_RECEIVING = 0.80, PIVOT_DOWN = 0.20;
-    public static double RAMP_UP = 0.80, RAMP_DOWN = 0.20;
-    public static long RAIL_CLOSE_MS = 350; // !
+    public static double FRONT_RAIL_OPEN = 0.25, FRONT_RAIL_ENGAGED = 0.50;
+    public static double BACK_RAIL_OPEN = 0.80, BACK_RAIL_ENGAGED = 0.50;
+    public static double PIVOT_UP = 0.30, PIVOT_RECEIVING = 0.72, PIVOT_DOWN = 0.78;
+    public static double RAMP_UP = 0.05, RAMP_DOWN = 0.70;
+    public static long RAIL_CLOSE_MS = 350;
     public static double INTAKE_POWER = 1.0, REVERSE_POWER = 0.6;
 
     private final DcMotorEx frontIntake, backIntake;
@@ -28,6 +28,7 @@ public class Intake extends SubsystemBase {
     private boolean waitingForRails;
     private long railsClosedAt;
     private Pivot pivot = Pivot.UP;
+    private boolean movingDown = true;
     private boolean previousA, previousX, previousY;
     private double frontPower = 0.0, backPower = 0.0;
 
@@ -101,14 +102,21 @@ public class Intake extends SubsystemBase {
             case UP:
                 pivot = Pivot.RECEIVING;
                 intakePivot.setPosition(PIVOT_RECEIVING);
-                break; // exit the switch statement after every button click
+                movingDown = true;
+                break; // exit the switch after every pivot
             case RECEIVING:
-                pivot = Pivot.DOWN;
-                intakePivot.setPosition(PIVOT_DOWN);
+                if (movingDown) {
+                    pivot = Pivot.DOWN;
+                    intakePivot.setPosition(PIVOT_DOWN);
+                } else {
+                    pivot = Pivot.UP;
+                    intakePivot.setPosition(PIVOT_UP);
+                }
                 break;
             case DOWN:
-                pivot = Pivot.UP;
-                intakePivot.setPosition(PIVOT_UP);
+                pivot = Pivot.RECEIVING;
+                intakePivot.setPosition(PIVOT_RECEIVING);
+                movingDown = false;
                 break;
         }
     }

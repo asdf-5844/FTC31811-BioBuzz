@@ -32,7 +32,7 @@ public class MainTele extends CommandOpMode {
 
     private Alliance alliance = Alliance.BLUE;
 
-    private int selectedVelocity = 0;
+    private static final double SHOOTER_VELOCITY = 1500;
     private String aimStatus = "Waiting";
 
     @Override
@@ -94,39 +94,23 @@ public class MainTele extends CommandOpMode {
         GamepadEx operator = new GamepadEx(gamepad2);
 
         operator.getGamepadButton(GamepadKeys.Button.DPAD_LEFT)
-                .whenPressed(() -> changeVelocity(-100));
-
-        operator.getGamepadButton(GamepadKeys.Button.DPAD_RIGHT)
-                .whenPressed(() -> changeVelocity(100));
-
-        operator.getGamepadButton(GamepadKeys.Button.LEFT_STICK_BUTTON)
                 .whenPressed(() -> {
                     if (!gamepad2.b) {
-                        schedule(
-                                new ShooterOperatorCommand(
-                                        robot.shooter, selectedVelocity
-                                )
-                        );
+                        schedule(new ShooterOperatorCommand(
+                                robot.shooter, SHOOTER_VELOCITY
+                        ));
                     }
                 });
 
-        operator.getGamepadButton(GamepadKeys.Button.RIGHT_STICK_BUTTON)
+        operator.getGamepadButton(GamepadKeys.Button.DPAD_RIGHT)
                 .whenPressed(() -> {
-                    if (!gamepad2.b
-                            && !gamepad2.left_stick_button
+                    if (!gamepad2.b && !gamepad2.dpad_left
                             && robot.shooter.getState() == Shooter.ShooterState.READY) {
-
                         schedule(feed);
                     }
                 });
     }
 
-    private void changeVelocity(int delta) {
-
-        if (!gamepad2.b && robot.shooter.getState() == Shooter.ShooterState.IDLE) {
-            selectedVelocity = Math.max(0, Math.min(2000, selectedVelocity + delta));
-        }
-    }
 
     private void aimTurret() {
         if (!robot.poseReady()) {
@@ -177,7 +161,6 @@ public class MainTele extends CommandOpMode {
         telemetry.addData("Aim", aimStatus);
 
         telemetry.addData("Shooter", robot.shooter.getState());
-        telemetry.addData("Selected ticks/s", selectedVelocity);
         telemetry.addData("Target ticks/s", robot.shooter.getTargetVelocity());
         telemetry.addData("Flywheel ticks/s", robot.shooter.getRightVelocity());
 

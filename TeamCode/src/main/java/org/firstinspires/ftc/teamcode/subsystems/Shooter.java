@@ -26,7 +26,7 @@ public class Shooter extends SubsystemBase {
     private double targetVelocity = 0;
     private double rightVelocity = 0;
     private static final double TOLERANCE = 50.0;
-    private static final double GATE_CLOSED = 0.0;
+    private static final double GATE_CLOSED = 0.6;
     private static final double GATE_OPEN = 0.5;
 
     public Shooter(HardwareMap hardwareMap) {
@@ -39,8 +39,8 @@ public class Shooter extends SubsystemBase {
         flywheelMotorLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flywheelMotorRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
-        flywheelMotorLeft.setDirection(DcMotorSimple.Direction.REVERSE);
-        flywheelMotorRight.setDirection(DcMotorSimple.Direction.FORWARD);
+        flywheelMotorLeft.setDirection(DcMotorSimple.Direction.FORWARD);
+        flywheelMotorRight.setDirection(DcMotorSimple.Direction.REVERSE);
 
         flywheelMotorLeft.setPower(0);
         flywheelMotorRight.setPower(0);
@@ -97,7 +97,6 @@ public class Shooter extends SubsystemBase {
     }
 
     public void setFeedGate(boolean open) {
-
         if (open && state == ShooterState.FEEDING && atSpeed()) {
             gate.setPosition(GATE_OPEN);
         } else {
