@@ -4,9 +4,9 @@ import com.seattlesolvers.solverslib.command.InstantCommand;
 
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
-public class ShooterOperatorCommand extends InstantCommand {
+public class ToggleFlywheelCommand extends InstantCommand {
     // InstantCommand executes an action once and immediately finishes.
-    public ShooterOperatorCommand(Shooter shooter, double target) {
+    public ToggleFlywheelCommand(Shooter shooter, double target) {
 
         super(() -> {
             if (shooter.getState() == Shooter.ShooterState.IDLE) {

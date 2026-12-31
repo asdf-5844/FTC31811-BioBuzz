@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
@@ -12,7 +11,7 @@ public class Intake extends SubsystemBase {
     public enum Side { FRONT, SWITCHING, BACK }
     public enum Pivot { UP, RECEIVING, DOWN }
 
-    // Tuned very precisely; took hours and hours!!!
+    // Tuned very precisely; took many hours!
     public static double FRONT_RAIL_OPEN = 0.125, FRONT_RAIL_ENGAGED = 0.215;
     public static double BACK_RAIL_OPEN = 0.54, BACK_RAIL_ENGAGED = 0.42;
     public static double PIVOT_UP = 0.33, PIVOT_RECEIVING = 0.72, PIVOT_DOWN = 0.79;
@@ -29,7 +28,6 @@ public class Intake extends SubsystemBase {
     private long railsClosedAt;
     private Pivot pivot = Pivot.UP;
     private boolean movingDown = true;
-    private boolean previousA, previousX, previousY;
     private double frontPower = 0.0, backPower = 0.0;
 
     public Intake(HardwareMap hardwareMap) {
@@ -57,44 +55,12 @@ public class Intake extends SubsystemBase {
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
     }
 
-    // Call from the driver command's execute(). Call stop() in end().
-    public void handleGamepad(Gamepad pad) {
-        double front = 0;
-        double back = 0;
-        if (pad.left_bumper) {
-            front = -REVERSE_POWER;
-        } else if (pad.left_trigger > 0.5) {
-            front = INTAKE_POWER;
-        }
-        if (pad.right_bumper) {
-            back = -REVERSE_POWER;
-        } else if (pad.right_trigger > 0.5) {
-            back = INTAKE_POWER;
-        }
+    public void rampUp() {
+        flowerRamp.setPosition(RAMP_UP);
+    }
 
-        if (pad.b) {
-            stop();
-        } else {
-            setMotors(front, back);
-        }
-        if (pad.x && !previousX) {
-            cycleRails();
-        }
-        previousX = pad.x;
-
-        if (pad.dpad_up) {
-            flowerRamp.setPosition(RAMP_UP);
-        } else if (pad.dpad_down) {
-            flowerRamp.setPosition(RAMP_DOWN);
-        }
-        if (pad.a && !previousA) {
-            cyclePivot();
-        }
-        if (pad.y && !previousY) {
-            resetPossessionEstimate();
-        }
-        previousA = pad.a;
-        previousY = pad.y;
+    public void rampDown() {
+        flowerRamp.setPosition(RAMP_DOWN);
     }
 
     public void cyclePivot() {
@@ -124,11 +90,6 @@ public class Intake extends SubsystemBase {
     public void intakeBoth() {
         setMotors(INTAKE_POWER, INTAKE_POWER);
     }
-    public void syncButtons(Gamepad pad) {
-        previousX = pad.x;
-        previousA = pad.a;
-        previousY = pad.y;
-    }
     public void intakeFront() {
         setMotors(INTAKE_POWER, backPower);
     }
@@ -146,7 +107,7 @@ public class Intake extends SubsystemBase {
         setMotors(0, 0);
     }
 
-    private void setMotors(double front, double back) {
+    public void setMotors(double front, double back) {
         if (front == frontPower && back == backPower) {
             return;
         }

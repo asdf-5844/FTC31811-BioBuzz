@@ -13,7 +13,7 @@ public class FeedCommand extends CommandBase {
     private final ElapsedTime timer = new ElapsedTime();
 
     private static final double GATE_DELAY_SECONDS = 0.25;
-    private static final double FEED_WINDOW_SECONDS = 2.0;
+    private static final double FEED_WINDOW_SECONDS = 1.0;
 
     private boolean feeding;
 

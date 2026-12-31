@@ -4,7 +4,6 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import com.seattlesolvers.solverslib.command.CommandOpMode;
 import com.seattlesolvers.solverslib.command.CommandScheduler;
-import com.seattlesolvers.solverslib.command.RunCommand;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 
@@ -16,16 +15,16 @@ import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.commands.drive.ManualDriveCommand;
 import org.firstinspires.ftc.teamcode.commands.intake.IntakeDriverCommand;
 import org.firstinspires.ftc.teamcode.commands.shooter.FeedCommand;
-import org.firstinspires.ftc.teamcode.commands.shooter.ShooterOperatorCommand;
+import org.firstinspires.ftc.teamcode.commands.shooter.ToggleFlywheelCommand;
+import org.firstinspires.ftc.teamcode.commands.turret.AutoAimCommand;
 
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
-import org.firstinspires.ftc.teamcode.subsystems.Turret;
 
 import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.GlobalConstants;
 
-@TeleOp(name = "Main TeleOp", group = "Main")
-public class MainTele extends CommandOpMode {
+@TeleOp(name = "Dual TeleOp", group = "Main")
+public class DualTele extends CommandOpMode {
 
     private Robot robot;
     private FeedCommand feed;
@@ -33,7 +32,7 @@ public class MainTele extends CommandOpMode {
     private Alliance alliance = Alliance.BLUE;
 
     private static final double SHOOTER_VELOCITY = 1500;
-    private String aimStatus = "Waiting";
+    private AutoAimCommand aim;
 
     @Override
     public void initialize() {
@@ -49,9 +48,8 @@ public class MainTele extends CommandOpMode {
                     new IntakeDriverCommand(robot.intake, gamepad2)
             );
 
-            robot.turret.setDefaultCommand(
-                    new RunCommand(this::aimTurret, robot.turret)
-            );
+            aim = new AutoAimCommand(robot, () -> alliance);
+            robot.turret.setDefaultCommand(aim);
 
             feed = new FeedCommand(robot.shooter, robot.intake);
 
@@ -96,7 +94,7 @@ public class MainTele extends CommandOpMode {
         operator.getGamepadButton(GamepadKeys.Button.DPAD_LEFT)
                 .whenPressed(() -> {
                     if (!gamepad2.b) {
-                        schedule(new ShooterOperatorCommand(
+                        schedule(new ToggleFlywheelCommand(
                                 robot.shooter, SHOOTER_VELOCITY
                         ));
                     }
@@ -109,40 +107,6 @@ public class MainTele extends CommandOpMode {
                         schedule(feed);
                     }
                 });
-    }
-
-
-    private void aimTurret() {
-        if (!robot.poseReady()) {
-            aimStatus = "Holding - check Pinpoint";
-            return;
-        }
-
-        Pose2D pose = robot.pinpoint.getPosition();
-
-        double x = pose.getX(DistanceUnit.INCH);
-        double y = pose.getY(DistanceUnit.INCH);
-        double heading = pose.getHeading(AngleUnit.DEGREES);
-
-        telemetry.addData("X inches", x);
-        telemetry.addData("Y inches", y);
-        telemetry.addData("Heading degrees", heading);
-
-        double angle = robot.turret.autoAim(alliance, x, y, heading);
-
-        if (!Double.isFinite(x)
-                || !Double.isFinite(y)
-                || !Double.isFinite(angle)
-                || angle < Turret.MIN_ANGLE
-                || angle > Turret.MAX_ANGLE
-                || Math.abs(angle - robot.turret.getTargetAngle()) > 180) {
-
-            aimStatus = "Holding - check pose or turn chassis";
-            return;
-        }
-
-        robot.turret.setTargetAngle(angle);
-        aimStatus = "Tracking";
     }
 
     @Override
@@ -158,7 +122,13 @@ public class MainTele extends CommandOpMode {
 
         telemetry.addData("Alliance", alliance);
         telemetry.addData("Pinpoint", robot.pinpoint.getDeviceStatus());
-        telemetry.addData("Aim", aimStatus);
+        telemetry.addData("Aim", aim.getStatus());
+        if (robot.poseReady()) {
+            Pose2D pose = robot.pinpoint.getPosition();
+            telemetry.addData("X inches", pose.getX(DistanceUnit.INCH));
+            telemetry.addData("Y inches", pose.getY(DistanceUnit.INCH));
+            telemetry.addData("Heading degrees", pose.getHeading(AngleUnit.DEGREES));
+        }
 
         telemetry.addData("Shooter", robot.shooter.getState());
         telemetry.addData("Target ticks/s", robot.shooter.getTargetVelocity());
