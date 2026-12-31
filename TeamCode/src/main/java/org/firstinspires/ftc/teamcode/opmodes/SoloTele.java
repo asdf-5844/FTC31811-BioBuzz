@@ -166,12 +166,7 @@ public class SoloTele extends CommandOpMode {
 
         telemetry.addData("Turret target", robot.turret.getTargetAngle());
 
-        if (robot.intake.getConfiguredSide() == null) {
-            telemetry.addData("Intake route", "Switching");
-        } else {
-            telemetry.addData("Intake route", robot.intake.getConfiguredSide());
-        }
-
+        telemetry.addData("Intake route", robot.intake.getConfiguredSide());
         telemetry.addData("Pivot", robot.intake.getPivot());
         telemetry.addData("Flower ramp", robot.intake.getRampPosition());
         telemetry.addData("Estimated pollen", robot.intake.getBallCount());

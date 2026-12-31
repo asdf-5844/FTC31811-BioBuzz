@@ -25,7 +25,7 @@ public class Shooter extends SubsystemBase {
 
     private double targetVelocity = 0;
     private double rightVelocity = 0;
-    private static final double TOLERANCE = 100;
+    private static final double TOLERANCE = 60;
     private static final double GATE_CLOSED = 0.3;
     private static final double GATE_OPEN = 0.0;
 
@@ -96,14 +96,6 @@ public class Shooter extends SubsystemBase {
         return true;
     }
 
-    public void setFeedGate(boolean open) {
-        if (open && state == ShooterState.FEEDING && atSpeed()) {
-            gate.setPosition(GATE_OPEN);
-        } else {
-            gate.setPosition(GATE_CLOSED);
-        }
-    }
-
     public void finishFeed() {
         gate.setPosition(GATE_CLOSED);
 
@@ -146,10 +138,6 @@ public class Shooter extends SubsystemBase {
             case FEEDING:
                 updateFlywheelController();
                 stateLight.orange();
-
-                if (!atSpeed()) {
-                    gate.setPosition(GATE_CLOSED);
-                }
                 break;
         }
     }

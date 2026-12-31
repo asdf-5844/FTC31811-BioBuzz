@@ -12,8 +12,6 @@ import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
 
-import org.firstinspires.ftc.teamcode.GlobalConstants;
-
 public class Robot {
 
     public final Drivetrain drivetrain;
