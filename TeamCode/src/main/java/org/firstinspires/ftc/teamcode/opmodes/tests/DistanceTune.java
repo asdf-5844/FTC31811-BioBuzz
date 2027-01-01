@@ -7,8 +7,7 @@ import com.seattlesolvers.solverslib.command.CommandScheduler;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys.Button;
 
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.GlobalConstants;
 import org.firstinspires.ftc.teamcode.Robot;
@@ -60,11 +59,7 @@ public class DistanceTune extends CommandOpMode {
 
         robot.update();
 
-        robot.setStartPoseOnce(
-                GlobalConstants.TELEOP_START_X,
-                GlobalConstants.TELEOP_START_Y,
-                GlobalConstants.TELEOP_START_HEADING
-        );
+        robot.setStartPoseOnce(GlobalConstants.TELEOP_START);
 
         telemetry.addData("Alliance", alliance);
         telemetry.addData("Ready", robot.poseReady());
@@ -115,10 +110,10 @@ public class DistanceTune extends CommandOpMode {
     }
 
     private double getDistance() {
-        Pose2D pose = robot.pinpoint.getPosition();
+        Pose pose = robot.pose();
 
-        double x = pose.getX(DistanceUnit.INCH);
-        double y = pose.getY(DistanceUnit.INCH);
+        double x = pose.x();
+        double y = pose.y();
 
         boolean scoring = y > GlobalConstants.CENTER_LINE;
 

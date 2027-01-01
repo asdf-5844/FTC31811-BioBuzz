@@ -3,14 +3,17 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
+
+import com.pedropathing.math.Pose;
+import com.pedropathing.math.Velocity;
+import com.pedropathing.revhub.localizers.PinpointConfig;
+import com.pedropathing.revhub.localizers.PinpointLocalizer;
 
 public class Robot {
 
@@ -20,11 +23,12 @@ public class Robot {
     public final Turret turret;
 
     public final GoBildaPinpointDriver pinpoint;
-
+    private final HardwareMap hardwareMap;
+    private PinpointLocalizer localizer;
     private boolean startPoseSet;
 
     public Robot(HardwareMap hardwareMap) {
-
+        this.hardwareMap = hardwareMap;
         pinpoint = hardwareMap.get(
                 GoBildaPinpointDriver.class, "pinpoint"
         );
@@ -36,41 +40,44 @@ public class Robot {
     }
 
     public void configurePinpoint() {
-
         startPoseSet = false;
 
-        pinpoint.setOffsets(
-                GlobalConstants.PINPOINT_X_OFFSET_MM,
-                GlobalConstants.PINPOINT_Y_OFFSET_MM,
-                DistanceUnit.MM
-        );
+        PinpointConfig config = new PinpointConfig(c -> {
+            c.name.set("pinpoint");
 
-        pinpoint.setEncoderResolution(
-                GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD
-        );
+            c.xPodOffset.set(GlobalConstants.PINPOINT_X_OFFSET_MM);
+            c.yPodOffset.set(GlobalConstants.PINPOINT_Y_OFFSET_MM);
 
-        pinpoint.setEncoderDirections(
-                GoBildaPinpointDriver.EncoderDirection.FORWARD,
-                GoBildaPinpointDriver.EncoderDirection.FORWARD
-        );
+            c.offsetUnits.set(DistanceUnit.MM);
+            c.globalDistanceUnit.set(DistanceUnit.INCH);
 
-        pinpoint.resetPosAndIMU();
+            c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+            c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+            c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+            c.resetMode.set(PinpointLocalizer.ResetMode.RESET_AND_RECALIBRATE_IMU);
+        });
+        localizer = new PinpointLocalizer(hardwareMap, config);
     }
 
     public void update() {
-        pinpoint.update();
+        localizer.update();
     }
 
-    public void setStartPoseOnce(double x, double y, double headingDegrees) {
+    public Pose pose() {
+        return localizer.state().pose();
+    }
+
+    public Velocity velocity() {
+        return localizer.state().velocity();
+    }
+
+    public void setStartPoseOnce(Pose pose) {
         if (startPoseSet || pinpoint.getDeviceStatus()
                 != GoBildaPinpointDriver.DeviceStatus.READY) {
             return;
         }
 
-        pinpoint.setPosition(
-                new Pose2D(DistanceUnit.INCH, x, y, AngleUnit.DEGREES, headingDegrees)
-        );
-
+        localizer.setPose(pose);
         startPoseSet = true;
     }
 
@@ -80,41 +87,14 @@ public class Robot {
     }
 
     public double getHiveDistance(Alliance alliance) {
-
         if (!poseReady() || alliance == null) {
             return Double.NaN;
         }
 
-        Pose2D pose = pinpoint.getPosition();
+        Pose currentPose = pose();
+        Pose target = GlobalConstants.getHive(alliance, currentPose);
 
-        double robotX = pose.getX(DistanceUnit.INCH);
-        double robotY = pose.getY(DistanceUnit.INCH);
-
-        double goalX;
-        double goalY;
-
-        if (alliance == Alliance.BLUE) {
-            if (robotY > GlobalConstants.CENTER_LINE) {
-                goalX = GlobalConstants.blueScoringX;
-                goalY = GlobalConstants.blueScoringY;
-            } else {
-                goalX = GlobalConstants.blueAudienceX;
-                goalY = GlobalConstants.blueAudienceY;
-            }
-        } else {
-            if (robotY > GlobalConstants.CENTER_LINE) {
-                goalX = GlobalConstants.redScoringX;
-                goalY = GlobalConstants.redScoringY;
-            } else {
-                goalX = GlobalConstants.redAudienceX;
-                goalY = GlobalConstants.redAudienceY;
-            }
-        }
-
-        double dx = goalX - robotX;
-        double dy = goalY - robotY;
-
-        return Math.hypot(dx, dy);
+        return currentPose.distance(target);
     }
 
     public void stop() {

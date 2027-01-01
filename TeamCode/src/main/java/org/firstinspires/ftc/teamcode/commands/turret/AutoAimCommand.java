@@ -2,9 +2,7 @@ package org.firstinspires.ftc.teamcode.commands.turret;
 
 import com.seattlesolvers.solverslib.command.CommandBase;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
@@ -35,16 +33,14 @@ public class AutoAimCommand extends CommandBase {
             return;
         }
 
-        Pose2D pose = robot.pinpoint.getPosition();
+        Pose currentPose = robot.pose();
 
-        double x = pose.getX(DistanceUnit.INCH);
-        double y = pose.getY(DistanceUnit.INCH);
-        double heading = pose.getHeading(AngleUnit.DEGREES);
+        double angle = robot.turret.autoAim(alliance.get(), currentPose);
 
-        double angle = robot.turret.autoAim(alliance.get(), x, y, heading);
-
-        if (!Double.isFinite(x) || !Double.isFinite(y)
-                || !Double.isFinite(angle) || angle < Turret.MIN_ANGLE
+        if (!Double.isFinite(currentPose.x())
+                || !Double.isFinite(currentPose.y())
+                || !Double.isFinite(angle)
+                || angle < Turret.MIN_ANGLE
                 || angle > Turret.MAX_ANGLE
                 || Math.abs(angle - robot.turret.getTargetAngle()) > 180) {
             status = "Holding - check pose or turn chassis";

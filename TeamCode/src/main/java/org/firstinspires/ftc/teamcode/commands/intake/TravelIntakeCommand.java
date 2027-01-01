@@ -4,8 +4,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 
 import com.seattlesolvers.solverslib.command.CommandBase;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import com.pedropathing.math.Velocity;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
@@ -35,11 +34,11 @@ public class TravelIntakeCommand extends CommandBase {
             return Double.NaN;
         }
 
-        double heading = robot.pinpoint.getPosition().getHeading(AngleUnit.RADIANS);
-        double vx = robot.pinpoint.getVelX(DistanceUnit.INCH);
-        double vy = robot.pinpoint.getVelY(DistanceUnit.INCH);
+        double heading = robot.pose().heading();
+        Velocity velocity = robot.velocity();
+
         // dot product equation
-        return vx * Math.cos(heading) + vy * Math.sin(heading);
+        return velocity.vx * Math.cos(heading) + velocity.vy * Math.sin(heading);
     }
     private void rememberButtons() {
         previousB = driver.b;

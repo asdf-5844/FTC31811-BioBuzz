@@ -7,14 +7,21 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.GlobalConstants;
 import org.firstinspires.ftc.teamcode.Alliance;
 
+import com.pedropathing.math.Pose;
+import static com.pedropathing.utils.Angle.normalizeSigned;
+
 public class Turret extends SubsystemBase {
     private final Servo turret;
     private double targetAngle = 0;
 
-    public static final double MIN_ANGLE = -175;
-    public static final double MAX_ANGLE = 175;
     private static final double SERVO_RANGE = 350.0;
-    public static double SERVO_CENTER = 0.5;
+    public static final double SERVO_CENTER = 0.167;
+    public static final double SERVO_MIN = 0.040;
+    public static final double SERVO_MAX = 0.625;
+    public static final double MIN_ANGLE =
+            (SERVO_MIN - SERVO_CENTER) * SERVO_RANGE;
+    public static final double MAX_ANGLE =
+            (SERVO_MAX - SERVO_CENTER) * SERVO_RANGE;
 
     public Turret(HardwareMap hardwareMap) {
         turret = hardwareMap.get(Servo.class, "turret1");
@@ -41,39 +48,23 @@ public class Turret extends SubsystemBase {
 
     public void update() {
         double position = SERVO_CENTER + targetAngle / SERVO_RANGE;
-        position = Math.max(0.0, Math.min(1.0, position));
+        position = Math.max(SERVO_MIN, Math.min(SERVO_MAX, position));
         turret.setPosition(position);
     }
 
-    public double autoAim(Alliance alliance, double robotX, double robotY, double robotHeadingDeg) {
-        double goalX;
-        double goalY;
-        if (alliance == Alliance.BLUE) {
-            if (robotY > GlobalConstants.CENTER_LINE) {
-                goalX = GlobalConstants.blueScoringX;
-                goalY = GlobalConstants.blueScoringY;
-            } else {
-                goalX = GlobalConstants.blueAudienceX;
-                goalY = GlobalConstants.blueAudienceY;
-            }
-        } else if (alliance == Alliance.RED) {
-            if (robotY > GlobalConstants.CENTER_LINE) {
-                goalX = GlobalConstants.redScoringX;
-                goalY = GlobalConstants.redScoringY;
-            } else {
-                goalX = GlobalConstants.redAudienceX;
-                goalY = GlobalConstants.redAudienceY;
-            }
-        } else {
-            return targetAngle;
-        }
-        double dx = goalX - robotX;
-        double dy = goalY - robotY;
-        double fieldAngleToGoal = Math.toDegrees(Math.atan2(dy, dx));
-        double turretAngle = fieldAngleToGoal - robotHeadingDeg + 180;
-        return normalizeDegrees(turretAngle);
-    }
+    public double autoAim(Alliance alliance, Pose robotPose) {
+        Pose target = GlobalConstants.getHive(alliance, robotPose);
 
+        double dx = target.x() - robotPose.x();
+        double dy = target.y() - robotPose.y();
+        double angleToHive = Math.atan2(dy, dx);
+
+        double turretAngle = normalizeSigned(
+                angleToHive - robotPose.heading() + Math.PI
+        );
+
+        return Math.toDegrees(turretAngle);
+    }
     public double normalizeDegrees(double angle) {
         angle = angle % 360.0;
 

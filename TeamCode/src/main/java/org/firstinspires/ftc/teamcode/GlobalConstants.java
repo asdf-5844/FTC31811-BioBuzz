@@ -1,4 +1,5 @@
 package org.firstinspires.ftc.teamcode;
+import com.pedropathing.math.Pose;
 
 public class GlobalConstants {
     // Field (IN INCHES)
@@ -8,10 +9,24 @@ public class GlobalConstants {
     public static double redAudienceX = 60, redAudienceY = 56;
     public static double CENTER_LINE = 72.0;
 
+    public static Pose getHive(Alliance alliance, Pose robotPose) {
+        if (alliance == Alliance.BLUE) {
+            if (robotPose.y() > CENTER_LINE) {
+                return new Pose(blueScoringX, blueScoringY);
+            } else {
+                return new Pose(blueAudienceX, blueAudienceY);
+            }
+        } else {
+            if (robotPose.y() > CENTER_LINE) {
+                return new Pose(redScoringX, redScoringY);
+            } else {
+                return new Pose(redAudienceX, redAudienceY);
+            }
+        }
+    }
+
     // Positions
-    public static double TELEOP_START_X = 144;
-    public static double TELEOP_START_Y = 144;
-    public static double TELEOP_START_HEADING = 0;
+    public static Pose TELEOP_START = new Pose(144, 144, Math.toRadians(0));
     public static double RELOC_X = 144;
     public static double RELOC_Y = 144;
     public static double RELOC_HEADING = 0;

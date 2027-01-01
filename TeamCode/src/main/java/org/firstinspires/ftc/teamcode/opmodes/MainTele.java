@@ -7,9 +7,7 @@ import com.seattlesolvers.solverslib.command.CommandScheduler;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.commands.drive.ManualDriveCommand;
@@ -31,7 +29,7 @@ public class MainTele extends CommandOpMode {
     private FeedCommand feed;
 
     private Alliance alliance;
-    private Pose2D startingPose;
+    private Pose startingPose;
     private TravelIntakeCommand intakeControls;
     private AutoAimCommand aim;
     private static final double SHOOTER_VELOCITY = 1500;
@@ -77,20 +75,13 @@ public class MainTele extends CommandOpMode {
         robot.update();
 
         if (startingPose != null) {
-            robot.setStartPoseOnce(
-                    startingPose.getX(DistanceUnit.INCH),
-                    startingPose.getY(DistanceUnit.INCH),
-                    startingPose.getHeading(AngleUnit.DEGREES)
-            );
+            robot.setStartPoseOnce(startingPose);
             telemetry.addData("Position source", "Autonomous");
         } else {
-            robot.setStartPoseOnce(
-                    GlobalConstants.TELEOP_START_X,
-                    GlobalConstants.TELEOP_START_Y,
-                    GlobalConstants.TELEOP_START_HEADING
-            );
+            robot.setStartPoseOnce(GlobalConstants.TELEOP_START);
             telemetry.addData("Position source", "GlobalConstants");
         }
+
         telemetry.addData("Alliance", alliance);
         telemetry.addData("Pinpoint", robot.pinpoint.getDeviceStatus());
         telemetry.addData("Ready to start", robot.poseReady());
@@ -126,10 +117,11 @@ public class MainTele extends CommandOpMode {
         telemetry.addData("Pinpoint", robot.pinpoint.getDeviceStatus());
         telemetry.addData("Aim", aim.getStatus());
         if (robot.poseReady()) {
-            Pose2D pose = robot.pinpoint.getPosition();
-            telemetry.addData("X inches", pose.getX(DistanceUnit.INCH));
-            telemetry.addData("Y inches", pose.getY(DistanceUnit.INCH));
-            telemetry.addData("Heading degrees", pose.getHeading(AngleUnit.DEGREES));
+            Pose pose = robot.pose();
+            telemetry.addData("X inches", pose.x());
+            telemetry.addData("Y inches", pose.y());
+            telemetry.addData("Heading degrees", Math.toDegrees(pose.heading()));
+            telemetry.addData("Hive distance", robot.getHiveDistance(alliance));
         }
 
         telemetry.addData("Shooter", robot.shooter.getState());
