@@ -159,17 +159,16 @@ public class Shooter extends SubsystemBase {
     }
 
     public double getFlywheelSpeed(double distance) {
-        // TODO: Recalibrate for fixed hood
-        return 7.07817 * distance + 928.14484;
+        if (!Double.isFinite(distance) || distance < 0) {
+            return 0;
+        }
+        double velocity = 7.07817 * distance + 928.14484;
+        return Range.clip(velocity, 950, 2800);
     }
 
     public void aimForDistance(double distance) {
-        double velocity = getFlywheelSpeed(distance);
-        velocity = Range.clip(velocity, 1200, 2000);
-
-        if (state != ShooterState.IDLE && state != ShooterState.FEEDING
-                && Double.isFinite(velocity)) {
-            targetVelocity = velocity;
+        if (state != ShooterState.IDLE && Double.isFinite(distance)) {
+            targetVelocity = getFlywheelSpeed(distance);
         }
     }
 }

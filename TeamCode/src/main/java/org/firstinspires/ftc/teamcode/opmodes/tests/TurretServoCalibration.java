@@ -10,7 +10,7 @@ import com.qualcomm.robotcore.hardware.PwmControl;
 public class TurretServoCalibration extends LinearOpMode {
 
     private ServoImplEx turret1;
-    private ServoImplEx turret2;
+    // private ServoImplEx turret2;
     private double position1 = 0.5;
     private double position2 = 0.5;
     private int selectedServo = 1;
@@ -24,21 +24,21 @@ public class TurretServoCalibration extends LinearOpMode {
     @Override
     public void runOpMode() {
         turret1 = hardwareMap.get(ServoImplEx.class, "turret1");
-        turret2 = hardwareMap.get(ServoImplEx.class, "turret2");
+        // turret2 = hardwareMap.get(ServoImplEx.class, "turret2");
 
         PwmControl.PwmRange range =
                 new PwmControl.PwmRange(500, 2500);
 
         turret1.setPwmRange(range);
-        turret2.setPwmRange(range);
+        // turret2.setPwmRange(range);
 
         // Use physical direction for individual calibration.
         turret1.setDirection(Servo.Direction.FORWARD);
-        turret2.setDirection(Servo.Direction.FORWARD);
+        // turret2.setDirection(Servo.Direction.FORWARD);
 
         // Do not command movement during initialization.
         turret1.setPwmDisable();
-        turret2.setPwmDisable();
+        // turret2.setPwmDisable();
 
         telemetry.addLine("Disconnect gears before calibration.");
         telemetry.addLine("X = Servo 1, Y = Servo 2");
@@ -70,11 +70,14 @@ public class TurretServoCalibration extends LinearOpMode {
             }
 
             ServoImplEx selected;
+            /*
             if (selectedServo == 1) {
                 selected = turret1;
             } else {
                 selected = turret2;
             }
+            */
+            selected = turret1;
 
             double position;
             if (selectedServo == 1) {
@@ -128,7 +131,7 @@ public class TurretServoCalibration extends LinearOpMode {
             telemetry.addData("Servo 1 Position", "%.4f", position1);
             telemetry.addData("Servo 2 Position", "%.4f", position2);
             telemetry.addData("Servo 1 PWM", turret1.isPwmEnabled() ? "ON" : "OFF");
-            telemetry.addData("Servo 2 PWM", turret2.isPwmEnabled() ? "ON" : "OFF");
+            // telemetry.addData("Servo 2 PWM", turret2.isPwmEnabled() ? "ON" : "OFF");
             telemetry.addData("Step", step);
             telemetry.addLine("A = 0.500 center");
             telemetry.addLine("B = disable selected servo");
@@ -145,6 +148,6 @@ public class TurretServoCalibration extends LinearOpMode {
             sleep(20);
         }
         turret1.setPwmDisable();
-        turret2.setPwmDisable();
+        // turret2.setPwmDisable();
     }
 }

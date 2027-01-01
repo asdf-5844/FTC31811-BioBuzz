@@ -11,11 +11,11 @@ public class Intake extends SubsystemBase {
     public enum Side { FRONT, SWITCHING, BACK }
     public enum Pivot { UP, RECEIVING, DOWN }
 
-    // Tuned very precisely; took many hours!
+    // Tuned very precisely
     public static double FRONT_RAIL_OPEN = 0.125, FRONT_RAIL_ENGAGED = 0.215;
-    public static double BACK_RAIL_OPEN = 0.54, BACK_RAIL_ENGAGED = 0.42;
+    public static double BACK_RAIL_OPEN = 0.51, BACK_RAIL_ENGAGED = 0.42;
     public static double PIVOT_UP = 0.33, PIVOT_RECEIVING = 0.72, PIVOT_DOWN = 0.79;
-    public static double RAMP_UP = 0.07, RAMP_DOWN = 0.58;
+    public static double RAMP_UP = 0.07, RAMP_DOWN = 0.55;
     public static long RAIL_CLOSE_MS = 350;
     public static double INTAKE_POWER = 1.0, REVERSE_POWER = 0.6;
 

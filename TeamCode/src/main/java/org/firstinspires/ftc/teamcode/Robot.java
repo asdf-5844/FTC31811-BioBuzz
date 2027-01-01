@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
+import org.firstinspires.ftc.teamcode.util.Alliance;
 
 public class Robot {
 
@@ -79,6 +80,44 @@ public class Robot {
     public boolean poseReady() {
         return startPoseSet && pinpoint.getDeviceStatus()
                 == GoBildaPinpointDriver.DeviceStatus.READY;
+    }
+
+    public double getHiveDistance(Alliance alliance) {
+
+        if (!poseReady() || alliance == null) {
+            return Double.NaN;
+        }
+
+        Pose2D pose = pinpoint.getPosition();
+
+        double robotX = pose.getX(DistanceUnit.INCH);
+        double robotY = pose.getY(DistanceUnit.INCH);
+
+        double goalX;
+        double goalY;
+
+        if (alliance == Alliance.BLUE) {
+            if (robotY > GlobalConstants.CENTER_LINE) {
+                goalX = GlobalConstants.blueScoringX;
+                goalY = GlobalConstants.blueScoringY;
+            } else {
+                goalX = GlobalConstants.blueAudienceX;
+                goalY = GlobalConstants.blueAudienceY;
+            }
+        } else {
+            if (robotY > GlobalConstants.CENTER_LINE) {
+                goalX = GlobalConstants.redScoringX;
+                goalY = GlobalConstants.redScoringY;
+            } else {
+                goalX = GlobalConstants.redAudienceX;
+                goalY = GlobalConstants.redAudienceY;
+            }
+        }
+
+        double dx = goalX - robotX;
+        double dy = goalY - robotY;
+
+        return Math.hypot(dx, dy);
     }
 
     public void stop() {

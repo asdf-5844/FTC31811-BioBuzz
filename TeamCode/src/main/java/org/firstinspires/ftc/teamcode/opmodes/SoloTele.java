@@ -19,7 +19,6 @@ import org.firstinspires.ftc.teamcode.commands.shooter.ToggleFlywheelCommand;
 import org.firstinspires.ftc.teamcode.commands.turret.AutoAimCommand;
 
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
-import org.firstinspires.ftc.teamcode.subsystems.Turret;
 
 import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.GlobalConstants;
@@ -32,7 +31,7 @@ public class SoloTele extends CommandOpMode {
 
     private Alliance alliance = Alliance.BLUE;
 
-    private static final double SHOOTER_VELOCITY = 1500;
+    private double hiveDistance = Double.NaN;
     private AutoAimCommand aim;
 
     @Override
@@ -96,7 +95,8 @@ public class SoloTele extends CommandOpMode {
                 .whenPressed(() -> {
                     if (!gamepad1.b) {
                         schedule(new ToggleFlywheelCommand(
-                                robot.shooter, SHOOTER_VELOCITY
+                                robot.shooter,
+                                robot.shooter.getFlywheelSpeed(hiveDistance)
                         ));
                     }
                 });
@@ -113,6 +113,8 @@ public class SoloTele extends CommandOpMode {
     @Override
     public void run() {
         robot.update();
+        hiveDistance = robot.getHiveDistance(alliance);
+        robot.shooter.aimForDistance(hiveDistance);
 
         if (gamepad1.b) {
             feed.cancel();
@@ -134,6 +136,11 @@ public class SoloTele extends CommandOpMode {
         telemetry.addData("Shooter", robot.shooter.getState());
         telemetry.addData("Target ticks/s", robot.shooter.getTargetVelocity());
         telemetry.addData("Flywheel ticks/s", robot.shooter.getRightVelocity());
+        telemetry.addData("Hive distance", hiveDistance);
+        telemetry.addData(
+                "Calculated ticks/s",
+                robot.shooter.getFlywheelSpeed(hiveDistance)
+        );
 
         telemetry.addData("Turret target", robot.turret.getTargetAngle());
 
