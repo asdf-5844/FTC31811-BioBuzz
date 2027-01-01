@@ -11,7 +11,6 @@ import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.Turret;
-import org.firstinspires.ftc.teamcode.util.Alliance;
 
 public class Robot {
 
@@ -63,15 +62,13 @@ public class Robot {
     }
 
     public void setStartPoseOnce(double x, double y, double headingDegrees) {
-
         if (startPoseSet || pinpoint.getDeviceStatus()
                 != GoBildaPinpointDriver.DeviceStatus.READY) {
             return;
         }
 
         pinpoint.setPosition(
-                new Pose2D(DistanceUnit.INCH, x, y, AngleUnit.DEGREES, headingDegrees
-                )
+                new Pose2D(DistanceUnit.INCH, x, y, AngleUnit.DEGREES, headingDegrees)
         );
 
         startPoseSet = true;

@@ -13,7 +13,7 @@ public class Intake extends SubsystemBase {
 
     // Tuned very precisely
     public static double FRONT_RAIL_OPEN = 0.125, FRONT_RAIL_ENGAGED = 0.215;
-    public static double BACK_RAIL_OPEN = 0.51, BACK_RAIL_ENGAGED = 0.42;
+    public static double BACK_RAIL_OPEN = 0.465, BACK_RAIL_ENGAGED = 0.535;
     public static double PIVOT_UP = 0.33, PIVOT_RECEIVING = 0.72, PIVOT_DOWN = 0.79;
     public static double RAMP_UP = 0.07, RAMP_DOWN = 0.55;
     public static long RAIL_CLOSE_MS = 350;
@@ -61,6 +61,12 @@ public class Intake extends SubsystemBase {
 
     public void rampDown() {
         flowerRamp.setPosition(RAMP_DOWN);
+    }
+
+    public void receive() {
+        if (pivot != Pivot.RECEIVING) {
+            cyclePivot();
+        }
     }
 
     public void cyclePivot() {
@@ -117,6 +123,18 @@ public class Intake extends SubsystemBase {
         backPower = back;
         motorStartedAt = System.nanoTime();
         resetSamples();
+    }
+
+    public void setFrontRails() {
+        if (getConfiguredSide() == Side.BACK) {
+            cycleRails();
+        }
+    }
+
+    public void setBackRails() {
+        if (getConfiguredSide() == Side.FRONT) {
+            cycleRails();
+        }
     }
 
     public void cycleRails() {

@@ -20,10 +20,10 @@ import org.firstinspires.ftc.teamcode.commands.turret.AutoAimCommand;
 
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
-import org.firstinspires.ftc.teamcode.util.Alliance;
+import org.firstinspires.ftc.teamcode.Alliance;
 import org.firstinspires.ftc.teamcode.GlobalConstants;
 
-@TeleOp(name = "Solo TeleOp", group = "Main")
+@TeleOp(name = "[OLD] Solo TeleOp", group = "Main")
 public class SoloTele extends CommandOpMode {
 
     private Robot robot;

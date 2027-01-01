@@ -13,40 +13,47 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.commands.drive.ManualDriveCommand;
-import org.firstinspires.ftc.teamcode.commands.intake.IntakeDriverCommand;
+import org.firstinspires.ftc.teamcode.commands.intake.TravelIntakeCommand;
 import org.firstinspires.ftc.teamcode.commands.shooter.FeedCommand;
 import org.firstinspires.ftc.teamcode.commands.shooter.ToggleFlywheelCommand;
 import org.firstinspires.ftc.teamcode.commands.turret.AutoAimCommand;
 
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
-import org.firstinspires.ftc.teamcode.util.Alliance;
+import org.firstinspires.ftc.teamcode.Alliance;
 import org.firstinspires.ftc.teamcode.GlobalConstants;
+import org.firstinspires.ftc.teamcode.GlobalDataStorage;
 
-@TeleOp(name = "Dual TeleOp", group = "Main")
-public class DualTele extends CommandOpMode {
+@TeleOp(name = "Main TeleOp", group = "Main")
+public class MainTele extends CommandOpMode {
 
     private Robot robot;
     private FeedCommand feed;
 
-    private Alliance alliance = Alliance.BLUE;
-
-    private static final double SHOOTER_VELOCITY = 1500;
+    private Alliance alliance;
+    private Pose2D startingPose;
+    private TravelIntakeCommand intakeControls;
     private AutoAimCommand aim;
+    private static final double SHOOTER_VELOCITY = 1500;
 
     @Override
     public void initialize() {
         try {
             robot = new Robot(hardwareMap);
+            alliance = GlobalDataStorage.alliance;
+            startingPose = GlobalDataStorage.robotPose;
+            GlobalDataStorage.reset();
+
             robot.configurePinpoint();
 
             robot.drivetrain.setDefaultCommand(
                     new ManualDriveCommand(robot.drivetrain, gamepad1)
             );
 
-            robot.intake.setDefaultCommand(
-                    new IntakeDriverCommand(robot.intake, gamepad2)
+            intakeControls = new TravelIntakeCommand(
+                    robot, gamepad1, gamepad2
             );
+            robot.intake.setDefaultCommand(intakeControls);
 
             aim = new AutoAimCommand(robot, () -> alliance);
             robot.turret.setDefaultCommand(aim);
@@ -67,42 +74,43 @@ public class DualTele extends CommandOpMode {
 
     @Override
     public void initialize_loop() {
-        if (gamepad2.dpad_left) {
-            alliance = Alliance.BLUE;
-        } else if (gamepad2.dpad_right) {
-            alliance = Alliance.RED;
-        }
-
         robot.update();
 
-        robot.setStartPoseOnce(GlobalConstants.TELEOP_START_X,
-                GlobalConstants.TELEOP_START_Y,
-                GlobalConstants.TELEOP_START_HEADING
-        );
-
+        if (startingPose != null) {
+            robot.setStartPoseOnce(
+                    startingPose.getX(DistanceUnit.INCH),
+                    startingPose.getY(DistanceUnit.INCH),
+                    startingPose.getHeading(AngleUnit.DEGREES)
+            );
+            telemetry.addData("Position source", "Autonomous");
+        } else {
+            robot.setStartPoseOnce(
+                    GlobalConstants.TELEOP_START_X,
+                    GlobalConstants.TELEOP_START_Y,
+                    GlobalConstants.TELEOP_START_HEADING
+            );
+            telemetry.addData("Position source", "GlobalConstants");
+        }
         telemetry.addData("Alliance", alliance);
         telemetry.addData("Pinpoint", robot.pinpoint.getDeviceStatus());
         telemetry.addData("Ready to start", robot.poseReady());
-
         telemetry.update();
     }
 
     @Override
     public void preRun() {
-        GamepadEx operator = new GamepadEx(gamepad2);
+        GamepadEx driver = new GamepadEx(gamepad1);
 
-        operator.getGamepadButton(GamepadKeys.Button.DPAD_LEFT)
+        driver.getGamepadButton(GamepadKeys.Button.A)
                 .whenPressed(() -> {
-                    if (!gamepad2.b) {
-                        schedule(new ToggleFlywheelCommand(
-                                robot.shooter, SHOOTER_VELOCITY
-                        ));
-                    }
+                    schedule(new ToggleFlywheelCommand(
+                            robot.shooter, SHOOTER_VELOCITY
+                    ));
                 });
 
-        operator.getGamepadButton(GamepadKeys.Button.DPAD_RIGHT)
+        driver.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER)
                 .whenPressed(() -> {
-                    if (!gamepad2.b && !gamepad2.dpad_left
+                    if (!gamepad1.a
                             && robot.shooter.getState() == Shooter.ShooterState.READY) {
                         schedule(feed);
                     }
@@ -112,12 +120,6 @@ public class DualTele extends CommandOpMode {
     @Override
     public void run() {
         robot.update();
-
-        if (gamepad2.b) {
-            feed.cancel();
-            robot.shooter.requestStop();
-        }
-
         super.run();
 
         telemetry.addData("Alliance", alliance);

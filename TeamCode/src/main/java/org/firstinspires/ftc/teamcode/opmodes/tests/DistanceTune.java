@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.commands.shooter.ToggleFlywheelCommand;
 import org.firstinspires.ftc.teamcode.commands.turret.AutoAimCommand;
 
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
-import org.firstinspires.ftc.teamcode.util.Alliance;
+import org.firstinspires.ftc.teamcode.Alliance;
 
 @TeleOp(name = "Velocity Distance Tune", group = "Test")
 public class DistanceTune extends CommandOpMode {
