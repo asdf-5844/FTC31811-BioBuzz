@@ -70,15 +70,22 @@ public class MainTele extends CommandOpMode {
         }
     }
 
+    private void initializePose() {
+        if (startingPose != null) {
+            robot.setStartPoseOnce(startingPose);
+        } else {
+            robot.setStartPoseOnce(GlobalConstants.TELEOP_START);
+        }
+    }
+
     @Override
     public void initialize_loop() {
         robot.update();
+        initializePose();
 
         if (startingPose != null) {
-            robot.setStartPoseOnce(startingPose);
             telemetry.addData("Position source", "Autonomous");
         } else {
-            robot.setStartPoseOnce(GlobalConstants.TELEOP_START);
             telemetry.addData("Position source", "GlobalConstants");
         }
 
@@ -111,17 +118,28 @@ public class MainTele extends CommandOpMode {
     @Override
     public void run() {
         robot.update();
+        initializePose();
         super.run();
 
         telemetry.addData("Alliance", alliance);
         telemetry.addData("Pinpoint", robot.pinpoint.getDeviceStatus());
         telemetry.addData("Aim", aim.getStatus());
+        telemetry.addData("Pose ready", robot.poseReady());
         if (robot.poseReady()) {
             Pose pose = robot.pose();
-            telemetry.addData("X inches", pose.x());
-            telemetry.addData("Y inches", pose.y());
-            telemetry.addData("Heading degrees", Math.toDegrees(pose.heading()));
-            telemetry.addData("Hive distance", robot.getHiveDistance(alliance));
+            telemetry.addData("X inches", "%.2f", pose.x());
+            telemetry.addData("Y inches", "%.2f", pose.y());
+            telemetry.addData("Heading", "%.2f", Math.toDegrees(pose.heading()));
+            telemetry.addData("Forward velocity", "%.2f",
+                    intakeControls.getForwardSpeed());
+
+            Pose target = GlobalConstants.getHive(alliance, pose);
+            telemetry.addData("Target X", target.x());
+            telemetry.addData("Target Y", target.y());
+            telemetry.addData("Hive distance", "%.2f",
+                    robot.getHiveDistance(alliance));
+            telemetry.addData("Calculated turret angle", "%.2f",
+                    robot.turret.autoAim(alliance, pose));
         }
 
         telemetry.addData("Shooter", robot.shooter.getState());
@@ -130,11 +148,11 @@ public class MainTele extends CommandOpMode {
 
         telemetry.addData("Turret target", robot.turret.getTargetAngle());
 
+        telemetry.addData("Holding side", robot.intake.getHoldingSide());
         telemetry.addData("Intake route", robot.intake.getConfiguredSide());
         telemetry.addData("Pivot", robot.intake.getPivot());
         telemetry.addData("Flower ramp", robot.intake.getRampPosition());
-        telemetry.addData("Estimated pollen", robot.intake.getBallCount());
-        telemetry.addData("Live estimate", robot.intake.isEstimateLive());
+        telemetry.addData("Possession", robot.intake.getPossession());
         telemetry.addData("Filtered amps", robot.intake.getFilteredCurrent());
 
         telemetry.update();

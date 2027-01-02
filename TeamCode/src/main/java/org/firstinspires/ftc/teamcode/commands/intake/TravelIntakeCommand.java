@@ -63,25 +63,27 @@ public class TravelIntakeCommand extends CommandBase {
     @Override
     public void execute() {
         double forwardSpeed = getForwardSpeed();
+
         if (driver.b && !previousB) {
             intake.cyclePivot();
         }
         if (driver.right_trigger > 0.5) {
             intake.receive();
+            intake.resetPossessionEstimate();
             intake.setMotors(-Intake.REVERSE_POWER, -Intake.REVERSE_POWER);
-        } else if (driver.left_trigger > 0.5
-                && Double.isFinite(forwardSpeed)) {
+        } else if (driver.left_trigger > 0.5 && Double.isFinite(forwardSpeed)) {
             if (forwardSpeed > VELOCITY_DEADZONE) {
-                intake.setMotors(Intake.INTAKE_POWER, 0);
+                intake.setIntakeWithHold(Intake.INTAKE_POWER, 0);
             } else if (forwardSpeed < -VELOCITY_DEADZONE) {
                 intake.receive();
-                intake.setMotors(0, Intake.INTAKE_POWER);
+                intake.setIntakeWithHold(0, Intake.INTAKE_POWER);
             } else {
                 intake.intakeBoth();
             }
         } else {
-            intake.stop();
+            intake.setIntakeWithHold(0, 0);
         }
+
         if (operator.left_bumper && !previousLB) {
             intake.setBackRails();
         } else if (operator.right_bumper && !previousRB) {

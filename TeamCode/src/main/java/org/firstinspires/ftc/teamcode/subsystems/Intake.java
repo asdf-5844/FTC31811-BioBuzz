@@ -18,6 +18,12 @@ public class Intake extends SubsystemBase {
     public static double RAMP_UP = 0.07, RAMP_DOWN = 0.55;
     public static long RAIL_CLOSE_MS = 350;
     public static double INTAKE_POWER = 1.0, REVERSE_POWER = 0.6;
+    public static double HOLD_POWER = 0.4;
+    public static double FRONT_EMPTY_AMPS = 0.0;
+    public static double BACK_EMPTY_AMPS = 0.0;
+    private Side holdingSide;
+    private double filteredFrontCurrent = Double.NaN;
+    private double filteredBackCurrent = Double.NaN;
 
     private final DcMotorEx frontIntake, backIntake;
     private final Servo frontRails, backRails, intakePivot, flowerRamp;
@@ -125,6 +131,22 @@ public class Intake extends SubsystemBase {
         resetSamples();
     }
 
+    public void setIntakeWithHold(double front, double back) {
+        if (possession == Possession.FULL) {
+            if (holdingSide == Side.FRONT && front == 0) {
+                front = HOLD_POWER;
+            }
+            if (holdingSide == Side.BACK && back == 0) {
+                back = HOLD_POWER;
+            }
+        }
+        setMotors(front, back);
+    }
+
+    public Side getHoldingSide() {
+        return holdingSide;
+    }
+
     public void setFrontRails() {
         if (getConfiguredSide() == Side.BACK) {
             cycleRails();
@@ -173,116 +195,133 @@ public class Intake extends SubsystemBase {
 
     // Current is only an estimate for the light
     // Tune thresholds
-    public static double ONE_BALL_AMPS = 2.0, TWO_BALL_AMPS = 3.5, THREE_BALL_AMPS = 5.0, FOUR_BALL_AMPS = 6.5;
+    public static double POLLEN_AMPS = 2.0;
+    public static double FULL_AMPS = 7.0;
     public static double CURRENT_FILTER_ALPHA = 0.15;
-    public static long CURRENT_STARTUP_MS = 300, COUNT_STABLE_MS = 250;
-    private long motorStartedAt, candidateSince;
+    public static long CURRENT_STARTUP_MS = 300;
+    public static long COUNT_STABLE_MS = 250;
+    private enum Possession {
+        EMPTY, PARTIAL, FULL
+    }
+    private Possession possession = Possession.EMPTY;
+    private Possession candidate;
+    private Possession lastLightState;
+    private long motorStartedAt;
+    private long candidateSince;
     private double filteredCurrent = Double.NaN;
-    private int candidate = -1, estimatedBallCount = -1, lastLightColor = 0;
-    private boolean estimateLive;
 
     public double getFrontCurrent() {
         return frontIntake.getCurrent(CurrentUnit.AMPS);
     }
+
     public double getBackCurrent() {
         return backIntake.getCurrent(CurrentUnit.AMPS);
     }
+
     public double getCurrent() {
         return getFrontCurrent() + getBackCurrent();
     }
 
     private void updatePossessionEstimate() {
-        // Ignore startup spikes and reverse. Keep the last count when stopped.
-        if (frontPower < 0 || backPower < 0) {
+        if (frontPower != INTAKE_POWER || backPower != INTAKE_POWER) {
             return;
         }
-        if (frontPower == 0 && backPower == 0) {
-            return;
-        }
+
         if (waitingForRails || elapsedMs(motorStartedAt) < CURRENT_STARTUP_MS) {
             return;
         }
 
-        double amps = getCurrent();
-        if (Double.isNaN(amps) || Double.isInfinite(amps) || amps < 0) {
+        double frontAmps = getFrontCurrent();
+        double backAmps = getBackCurrent();
+
+        if (!Double.isFinite(frontAmps) || !Double.isFinite(backAmps)
+                || frontAmps < 0 || backAmps < 0) {
             resetSamples();
             return;
         }
-        if (Double.isNaN(filteredCurrent)) {
-            filteredCurrent = amps;
+
+        if (Double.isNaN(filteredFrontCurrent)) {
+            filteredFrontCurrent = frontAmps;
+            filteredBackCurrent = backAmps;
         } else {
-            filteredCurrent += CURRENT_FILTER_ALPHA * (amps - filteredCurrent);
+            // filtering equations
+            filteredFrontCurrent += CURRENT_FILTER_ALPHA * (frontAmps - filteredFrontCurrent);
+            filteredBackCurrent += CURRENT_FILTER_ALPHA * (backAmps - filteredBackCurrent);
         }
 
-        int count;
+        filteredCurrent = filteredFrontCurrent + filteredBackCurrent;
+        Possession detected;
 
-        if (filteredCurrent >= FOUR_BALL_AMPS) {
-            count = 4;
-        } else if (filteredCurrent >= THREE_BALL_AMPS) {
-            count = 3;
-        } else if (filteredCurrent >= TWO_BALL_AMPS) {
-            count = 2;
-        } else if (filteredCurrent >= ONE_BALL_AMPS) {
-            count = 1;
+        if (filteredCurrent >= FULL_AMPS) {
+            detected = Possession.FULL;
+        } else if (filteredCurrent >= POLLEN_AMPS) {
+            detected = Possession.PARTIAL;
         } else {
-            count = 0;
+            detected = Possession.EMPTY;
         }
 
-        if (count != candidate) {
-            candidate = count;
+        if (detected != candidate) {
+            candidate = detected;
             candidateSince = System.nanoTime();
-            estimateLive = false;
+
         } else if (elapsedMs(candidateSince) >= COUNT_STABLE_MS) {
-            estimatedBallCount = count;
-            estimateLive = true;
+
+            if (candidate == Possession.FULL && possession != Possession.FULL) {
+                double frontLoad = filteredFrontCurrent - FRONT_EMPTY_AMPS;
+                double backLoad = filteredBackCurrent - BACK_EMPTY_AMPS;
+
+                if (frontLoad >= backLoad) {
+                    holdingSide = Side.FRONT;
+                } else {
+                    holdingSide = Side.BACK;
+                }
+            }
+
+            if (candidate != Possession.FULL) {
+                holdingSide = null;
+            }
+            possession = candidate;
         }
     }
 
     private void resetSamples() {
         filteredCurrent = Double.NaN;
-        candidate = -1;
-        estimateLive = false;
+        filteredFrontCurrent = Double.NaN;
+        filteredBackCurrent = Double.NaN;
+        candidate = null;
     }
-
     public void resetPossessionEstimate() {
-        if (frontPower != 0 || backPower != 0) {
-            return;
-        }
-        estimatedBallCount = 0;
+        possession = Possession.EMPTY;
+        holdingSide = null;
         resetSamples();
     }
 
     public void updateLight() {
-        int color = estimatedBallCount;
-        if (color == 3 && (System.nanoTime() / 250_000_000L) % 2 != 0) {
-            color = 0;
-        }
-        if (color == lastLightColor) {
+        if (possession == lastLightState) {
             return;
         }
-        switch (color) {
-            case 1:
+
+        switch (possession) {
+            case EMPTY:
+                ballLight.off();
+                break;
+
+            case PARTIAL:
                 ballLight.orange();
                 break;
-            case 2:
-                ballLight.yellow();
-                break;
-            case 3:
-            case 4:
+
+            case FULL:
                 ballLight.green();
                 break;
-            default:
-                ballLight.off();
         }
-        lastLightColor = color;
+
+        lastLightState = possession;
     }
 
-    public int getBallCount() {
-        return estimatedBallCount;
+    public String getPossession() {
+        return possession.name();
     }
-    public boolean isEstimateLive() {
-        return estimateLive;
-    }
+
     public double getFilteredCurrent() {
         return filteredCurrent;
     }

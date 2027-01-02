@@ -50,6 +50,9 @@ public class FeedCommand extends CommandBase {
     public void end(boolean interrupted) {
         try {
             intake.stop();
+            if (feeding && !interrupted && timer.seconds() >= FEED_WINDOW_SECONDS) {
+                intake.resetPossessionEstimate();
+            }
         } finally {
             shooter.finishFeed();
         }

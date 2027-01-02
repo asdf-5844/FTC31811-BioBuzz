@@ -52,7 +52,7 @@ public class Robot {
             c.globalDistanceUnit.set(DistanceUnit.INCH);
 
             c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-            c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+            c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
             c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
             c.resetMode.set(PinpointLocalizer.ResetMode.RESET_AND_RECALIBRATE_IMU);
         });
