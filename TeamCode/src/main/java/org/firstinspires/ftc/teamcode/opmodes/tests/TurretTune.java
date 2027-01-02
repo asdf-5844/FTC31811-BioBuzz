@@ -32,10 +32,10 @@ public class TurretTune extends OpMode {
 
     @Override
     public void loop() {
-        double step = 0.002;
+        double step = 0.005;
 
         if (gamepad1.right_bumper) {
-            step = 0.005;
+            step = 0.01;
         }
 
         if (gamepad1.x && !previousX) {

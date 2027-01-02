@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 import com.qualcomm.robotcore.hardware.PwmControl;
 
-@TeleOp(name = "Servo Centering", group = "Test")
+@TeleOp(name = "Servo Centering", group = "Tests")
 public class TurretServoCalibration extends LinearOpMode {
 
     private ServoImplEx turret1;

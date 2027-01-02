@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes;
+ package org.firstinspires.ftc.teamcode.opmodes;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -24,7 +24,6 @@ import org.firstinspires.ftc.teamcode.GlobalDataStorage;
 
 @TeleOp(name = "Main TeleOp", group = "Main")
 public class MainTele extends CommandOpMode {
-
     private Robot robot;
     private FeedCommand feed;
 
@@ -32,7 +31,6 @@ public class MainTele extends CommandOpMode {
     private Pose startingPose;
     private TravelIntakeCommand intakeControls;
     private AutoAimCommand aim;
-    private static final double SHOOTER_VELOCITY = 1500;
 
     @Override
     public void initialize() {
@@ -101,8 +99,10 @@ public class MainTele extends CommandOpMode {
 
         driver.getGamepadButton(GamepadKeys.Button.A)
                 .whenPressed(() -> {
+                    double distance = robot.getHiveDistance(alliance);
                     schedule(new ToggleFlywheelCommand(
-                            robot.shooter, SHOOTER_VELOCITY
+                            robot.shooter,
+                            robot.shooter.getFlywheelSpeed(distance)
                     ));
                 });
 
@@ -119,8 +119,11 @@ public class MainTele extends CommandOpMode {
     public void run() {
         robot.update();
         initializePose();
+        double distance = robot.getHiveDistance(alliance);
+        robot.shooter.aimForDistance(distance);
         super.run();
 
+        // Pinpoint Stuff
         telemetry.addData("Alliance", alliance);
         telemetry.addData("Pinpoint", robot.pinpoint.getDeviceStatus());
         telemetry.addData("Aim", aim.getStatus());
@@ -132,7 +135,6 @@ public class MainTele extends CommandOpMode {
             telemetry.addData("Heading", "%.2f", Math.toDegrees(pose.heading()));
             telemetry.addData("Forward velocity", "%.2f",
                     intakeControls.getForwardSpeed());
-
             Pose target = GlobalConstants.getHive(alliance, pose);
             telemetry.addData("Target X", target.x());
             telemetry.addData("Target Y", target.y());
@@ -141,13 +143,13 @@ public class MainTele extends CommandOpMode {
             telemetry.addData("Calculated turret angle", "%.2f",
                     robot.turret.autoAim(alliance, pose));
         }
-
+        // Shooter
         telemetry.addData("Shooter", robot.shooter.getState());
+
         telemetry.addData("Target ticks/s", robot.shooter.getTargetVelocity());
         telemetry.addData("Flywheel ticks/s", robot.shooter.getRightVelocity());
-
         telemetry.addData("Turret target", robot.turret.getTargetAngle());
-
+        // Intake
         telemetry.addData("Holding side", robot.intake.getHoldingSide());
         telemetry.addData("Intake route", robot.intake.getConfiguredSide());
         telemetry.addData("Pivot", robot.intake.getPivot());

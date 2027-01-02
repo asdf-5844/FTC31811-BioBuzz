@@ -16,12 +16,10 @@ public class Turret extends SubsystemBase {
 
     private static final double SERVO_RANGE = 350.0;
     public static final double SERVO_CENTER = 0.167;
-    public static final double SERVO_MIN = 0.040;
-    public static final double SERVO_MAX = 0.625;
-    public static final double MIN_ANGLE =
-            (SERVO_MIN - SERVO_CENTER) * SERVO_RANGE;
-    public static final double MAX_ANGLE =
-            (SERVO_MAX - SERVO_CENTER) * SERVO_RANGE;
+    public static final double SERVO_MIN = 0.0;
+    public static final double SERVO_MAX = 0.655;
+    public static final double MIN_ANGLE = (SERVO_MIN - SERVO_CENTER) * SERVO_RANGE;
+    public static final double MAX_ANGLE = (SERVO_MAX - SERVO_CENTER) * SERVO_RANGE;
 
     public Turret(HardwareMap hardwareMap) {
         turret = hardwareMap.get(Servo.class, "turret1");

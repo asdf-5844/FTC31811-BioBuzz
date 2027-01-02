@@ -13,7 +13,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
 @Config
-@TeleOp(name = "Custom Flywheel Tuner", group = "Test")
+@TeleOp(name = "Custom Flywheel Tuner", group = "Tests")
 public class FlywheelTune extends OpMode {
 
     public DcMotorEx flywheelMotorLeft;

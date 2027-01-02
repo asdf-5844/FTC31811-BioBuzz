@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -15,51 +15,62 @@ public class FieldCentricDT extends SubsystemBase  {
     private final DcMotor backLeftDrive;
     private final DcMotor backRightDrive;
 
-    private final IMU imu;
+    private final GoBildaPinpointDriver pinpoint;
+    private double headingOffset = 0;
 
     private double driveSpeedMultiplier = 0.8;
 
     public FieldCentricDT(HardwareMap hardwareMap) {
-
-        // ----- Motors -----
         frontLeftDrive = hardwareMap.get(DcMotor.class, "FL");
         frontRightDrive = hardwareMap.get(DcMotor.class, "FR");
         backLeftDrive = hardwareMap.get(DcMotor.class, "BL");
         backRightDrive = hardwareMap.get(DcMotor.class, "BR");
 
-        frontLeftDrive.setDirection(DcMotor.Direction.FORWARD);
-        backLeftDrive.setDirection(DcMotor.Direction.FORWARD);
+        frontLeftDrive.setDirection(DcMotor.Direction.REVERSE);
+        backLeftDrive.setDirection(DcMotor.Direction.REVERSE);
 
-        frontRightDrive.setDirection(DcMotor.Direction.REVERSE);
-        backRightDrive.setDirection(DcMotor.Direction.REVERSE);
+        frontRightDrive.setDirection(DcMotor.Direction.FORWARD);
+        backRightDrive.setDirection(DcMotor.Direction.FORWARD);
 
-        // ----- IMU -----
-        imu = hardwareMap.get(IMU.class, "imu");
+        frontLeftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        frontRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backLeftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backRightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-        RevHubOrientationOnRobot.LogoFacingDirection logoDirection =
-                RevHubOrientationOnRobot.LogoFacingDirection.LEFT;
+        frontLeftDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        frontRightDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        backLeftDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        backRightDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
-        RevHubOrientationOnRobot.UsbFacingDirection usbDirection =
-                RevHubOrientationOnRobot.UsbFacingDirection.UP;
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+        pinpoint.resetPosAndIMU();
+    }
 
-        RevHubOrientationOnRobot orientationOnRobot =
-                new RevHubOrientationOnRobot(logoDirection, usbDirection);
+    public void update() {
+        pinpoint.update();
+    }
 
-        imu.initialize(new IMU.Parameters(orientationOnRobot));
+    public double getHeading() {
+        return AngleUnit.normalizeRadians(
+                pinpoint.getHeading(AngleUnit.RADIANS) - headingOffset
+        );
+    }
+
+    public boolean isReady() {
+        return pinpoint.getDeviceStatus()
+                == GoBildaPinpointDriver.DeviceStatus.READY;
+    }
+
+    public String getStatus() {
+        return pinpoint.getDeviceStatus().toString();
     }
 
     public void driveFieldRelative(double forward, double right, double rotate) {
-
-        // Convert joystick vector to polar coordinates
         double theta = Math.atan2(forward, right);
         double r = Math.hypot(right, forward);
 
-        // Rotate by the opposite of the robot's heading
-        theta = AngleUnit.normalizeRadians(
-                theta - imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS)
-        );
+        theta = AngleUnit.normalizeRadians(theta - getHeading());
 
-        // Convert back into robot-relative X/Y
         double newForward = r * Math.sin(theta);
         double newRight = r * Math.cos(theta);
 
@@ -109,6 +120,6 @@ public class FieldCentricDT extends SubsystemBase  {
     }
 
     public void resetYaw() {
-        imu.resetYaw();
+        headingOffset = pinpoint.getHeading(AngleUnit.RADIANS);
     }
 }

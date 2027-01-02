@@ -7,7 +7,7 @@ public class GlobalConstants {
     public static double blueAudienceX = 84, blueAudienceY = 56;
     public static double redScoringX = 60, redScoringY = 86;
     public static double redAudienceX = 60, redAudienceY = 56;
-    public static double CENTER_LINE = 72.0;
+    public static double CENTER_LINE = 70.75;
 
     public static Pose getHive(Alliance alliance, Pose robotPose) {
         if (alliance == Alliance.BLUE) {
@@ -26,9 +26,9 @@ public class GlobalConstants {
     }
 
     // Positions
-    public static Pose TELEOP_START = new Pose(144, 144, Math.toRadians(0));
-    public static double RELOC_X = 144;
-    public static double RELOC_Y = 144;
+    public static Pose TELEOP_START = new Pose(141.5-9, 141.5-7, Math.toRadians(0));
+    public static double RELOC_X = 141.5-9;
+    public static double RELOC_Y = 141.5-7;
     public static double RELOC_HEADING = 0;
 
     // Odometry (based on CAD model)

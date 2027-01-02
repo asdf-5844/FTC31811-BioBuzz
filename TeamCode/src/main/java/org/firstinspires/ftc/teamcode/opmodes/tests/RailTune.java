@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 
-@TeleOp(name = "Rail Servo Tuner", group = "Test")
+@TeleOp(name = "Rail Servo Tuner", group = "Tests")
 public class RailTune extends OpMode {
     private Servo front;
     private Servo back;

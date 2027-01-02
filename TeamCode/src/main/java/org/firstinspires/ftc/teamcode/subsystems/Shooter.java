@@ -70,12 +70,22 @@ public class Shooter extends SubsystemBase {
     }
 
     public void requestSpinUp(double velocity) {
-        if (!Double.isFinite(velocity) || velocity <= 0 || velocity > 2000) {
+        if (!Double.isFinite(velocity) || velocity <= 0 || velocity > 2800) {
             requestStop();
             return;
         }
         targetVelocity = velocity;
         gate.setPosition(GATE_CLOSED);
+        state = ShooterState.SPINNING_UP;
+    }
+
+    public void requestTuningSpeed(double velocity) {
+        if (!Double.isFinite(velocity) || velocity <= 0 || velocity > 2800) {
+            requestStop();
+            return;
+        }
+        targetVelocity = velocity;
+        gate.setPosition(GATE_OPEN);
         state = ShooterState.SPINNING_UP;
     }
 
@@ -162,7 +172,7 @@ public class Shooter extends SubsystemBase {
         if (!Double.isFinite(distance) || distance < 0) {
             return 0;
         }
-        double velocity = 7.07817 * distance + 928.14484;
+        double velocity = 7.41667 * distance + 1220.5;
         return Range.clip(velocity, 950, 2800);
     }
 

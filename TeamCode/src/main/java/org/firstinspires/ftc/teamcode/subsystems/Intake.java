@@ -15,10 +15,10 @@ public class Intake extends SubsystemBase {
     public static double FRONT_RAIL_OPEN = 0.125, FRONT_RAIL_ENGAGED = 0.215;
     public static double BACK_RAIL_OPEN = 0.465, BACK_RAIL_ENGAGED = 0.535;
     public static double PIVOT_UP = 0.33, PIVOT_RECEIVING = 0.72, PIVOT_DOWN = 0.79;
-    public static double RAMP_UP = 0.07, RAMP_DOWN = 0.55;
+    public static double RAMP_UP = 0.20, RAMP_DOWN = 0.72;
     public static long RAIL_CLOSE_MS = 350;
     public static double INTAKE_POWER = 1.0, REVERSE_POWER = 0.6;
-    public static double HOLD_POWER = 0.4;
+    public static double HOLD_POWER = 0.45;
     public static double FRONT_EMPTY_AMPS = 0.0;
     public static double BACK_EMPTY_AMPS = 0.0;
     private Side holdingSide;
@@ -195,11 +195,11 @@ public class Intake extends SubsystemBase {
 
     // Current is only an estimate for the light
     // Tune thresholds
-    public static double POLLEN_AMPS = 2.0;
-    public static double FULL_AMPS = 7.0;
-    public static double CURRENT_FILTER_ALPHA = 0.15;
-    public static long CURRENT_STARTUP_MS = 300;
-    public static long COUNT_STABLE_MS = 250;
+    public static double POLLEN_AMPS = 3.5;
+    public static double FULL_AMPS = 10.0;
+    public static double CURRENT_FILTER_ALPHA = 0.45;
+    public static long CURRENT_STARTUP_MS = 150;
+    public static long COUNT_STABLE_MS = 50;
     private enum Possession {
         EMPTY, PARTIAL, FULL
     }
@@ -265,18 +265,9 @@ public class Intake extends SubsystemBase {
             candidateSince = System.nanoTime();
 
         } else if (elapsedMs(candidateSince) >= COUNT_STABLE_MS) {
-
             if (candidate == Possession.FULL && possession != Possession.FULL) {
-                double frontLoad = filteredFrontCurrent - FRONT_EMPTY_AMPS;
-                double backLoad = filteredBackCurrent - BACK_EMPTY_AMPS;
-
-                if (frontLoad >= backLoad) {
-                    holdingSide = Side.FRONT;
-                } else {
-                    holdingSide = Side.BACK;
-                }
+                holdingSide = route;
             }
-
             if (candidate != Possession.FULL) {
                 holdingSide = null;
             }
